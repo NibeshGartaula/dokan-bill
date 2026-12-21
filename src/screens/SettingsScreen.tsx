@@ -1,0 +1,260 @@
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Download, Trash2, Upload } from 'lucide-react';
+import { clearAllData, saveSettings } from '../db/database';
+import { downloadBackupJson, restoreBackup } from '../lib/backup';
+import { setAppLanguage } from '../i18n';
+import type { BackupData, DateSystem, Language, Settings } from '../types';
+
+interface SettingsScreenProps {
+  settings: Settings;
+  onUpdated: (settings: Settings) => void;
+  onReset: () => void;
+}
+
+export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenProps) {
+  const { t } = useTranslation();
+  const restoreInputRef = useRef<HTMLInputElement>(null);
+
+  const [shopName, setShopName] = useState(settings.shopName);
+  const [address, setAddress] = useState(settings.address);
+  const [phone, setPhone] = useState(settings.phone);
+  const [panNumber, setPanNumber] = useState(settings.panNumber);
+  const [vatRegistered, setVatRegistered] = useState(settings.vatRegistered);
+  const [vatNumber, setVatNumber] = useState(settings.vatNumber ?? '');
+  const [language, setLanguage] = useState<Language>(settings.language);
+  const [dateSystem, setDateSystem] = useState<DateSystem>(settings.dateSystem);
+  const [devanagariNumerals, setDevanagariNumerals] = useState(settings.devanagariNumerals);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const updated = await saveSettings({
+      shopName: shopName.trim(),
+      address: address.trim(),
+      phone: phone.trim(),
+      panNumber: panNumber.trim(),
+      vatRegistered,
+      vatNumber: vatRegistered ? vatNumber.trim() : '',
+      language,
+      dateSystem,
+      devanagariNumerals
+    });
+    setAppLanguage(language);
+    onUpdated(updated);
+    setMessage(t('settings.saved'));
+  };
+
+  const handleExport = async () => {
+    await downloadBackupJson();
+    setMessage(t('settings.backupSuccess'));
+  };
+
+  const handleRestore = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!window.confirm(t('settings.restoreConfirm'))) {
+      if (restoreInputRef.current) restoreInputRef.current.value = '';
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as BackupData;
+      await restoreBackup(parsed);
+      setAppLanguage(parsed.settings.language);
+      onUpdated(parsed.settings);
+      setMessage(t('settings.restoreSuccess'));
+    } catch {
+      setMessage(t('settings.restoreError'));
+    } finally {
+      if (restoreInputRef.current) restoreInputRef.current.value = '';
+    }
+  };
+
+  const handleReset = async () => {
+    if (!window.confirm(t('settings.resetConfirm'))) return;
+    await clearAllData();
+    onReset();
+  };
+
+  return (
+    <div className="mx-auto max-w-lg p-3 pb-24">
+      <h2 className="mb-3 text-xl font-extrabold text-slate-900">{t('settings.title')}</h2>
+
+      {message && (
+        <div className="mb-3 rounded-xl bg-teal-900 px-3.5 py-2.5 text-sm font-medium text-white">
+          {message}
+        </div>
+      )}
+
+      <form onSubmit={handleSave} className="space-y-4">
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 className="text-sm font-bold uppercase text-slate-500">{t('settings.shopSection')}</h3>
+          <input
+            type="text"
+            value={shopName}
+            onChange={(e) => setShopName(e.target.value)}
+            placeholder={t('setup.shopName')}
+            className="min-h-[48px] w-full rounded-xl border border-slate-300 px-3 text-base"
+          />
+          <input
+            type="text"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder={t('setup.address')}
+            className="min-h-[48px] w-full rounded-xl border border-slate-300 px-3 text-base"
+          />
+          <input
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder={t('setup.phone')}
+            className="min-h-[48px] w-full rounded-xl border border-slate-300 px-3 text-base"
+          />
+        </div>
+
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 className="text-sm font-bold uppercase text-slate-500">{t('settings.taxSection')}</h3>
+          <input
+            type="text"
+            value={panNumber}
+            onChange={(e) => setPanNumber(e.target.value)}
+            placeholder={t('setup.panNumber')}
+            className="min-h-[48px] w-full rounded-xl border border-slate-300 px-3 text-base"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setVatRegistered(false)}
+              className={`min-h-[48px] rounded-xl border-2 font-bold ${
+                !vatRegistered ? 'border-teal-700 bg-teal-50 text-teal-800' : 'border-slate-200'
+              }`}
+            >
+              VAT: {t('app.no')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setVatRegistered(true)}
+              className={`min-h-[48px] rounded-xl border-2 font-bold ${
+                vatRegistered ? 'border-teal-700 bg-teal-50 text-teal-800' : 'border-slate-200'
+              }`}
+            >
+              VAT: {t('app.yes')}
+            </button>
+          </div>
+          {vatRegistered && (
+            <input
+              type="text"
+              value={vatNumber}
+              onChange={(e) => setVatNumber(e.target.value)}
+              placeholder={t('setup.vatNumber')}
+              className="min-h-[48px] w-full rounded-xl border border-slate-300 px-3 text-base"
+            />
+          )}
+        </div>
+
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 className="text-sm font-bold uppercase text-slate-500">{t('settings.preferencesSection')}</h3>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setLanguage('ne')}
+              className={`min-h-[48px] rounded-xl border-2 font-bold ${
+                language === 'ne' ? 'border-teal-700 bg-teal-50 text-teal-800' : 'border-slate-200'
+              }`}
+            >
+              नेपाली
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage('en')}
+              className={`min-h-[48px] rounded-xl border-2 font-bold ${
+                language === 'en' ? 'border-teal-700 bg-teal-50 text-teal-800' : 'border-slate-200'
+              }`}
+            >
+              English
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setDateSystem('bs')}
+              className={`min-h-[48px] rounded-xl border-2 font-bold ${
+                dateSystem === 'bs' ? 'border-teal-700 bg-teal-50 text-teal-800' : 'border-slate-200'
+              }`}
+            >
+              {t('setup.dateBS')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDateSystem('ad')}
+              className={`min-h-[48px] rounded-xl border-2 font-bold ${
+                dateSystem === 'ad' ? 'border-teal-700 bg-teal-50 text-teal-800' : 'border-slate-200'
+              }`}
+            >
+              {t('setup.dateAD')}
+            </button>
+          </div>
+
+          <label className="flex min-h-[48px] cursor-pointer items-center justify-between rounded-xl bg-slate-50 px-3">
+            <span className="text-sm font-semibold text-slate-800">{t('settings.devanagariNumerals')}</span>
+            <input
+              type="checkbox"
+              checked={devanagariNumerals}
+              onChange={(e) => setDevanagariNumerals(e.target.checked)}
+              className="h-5 w-5 accent-teal-700"
+            />
+          </label>
+        </div>
+
+        <button
+          type="submit"
+          className="flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-teal-700 text-base font-extrabold text-white shadow active:bg-teal-800"
+        >
+          {t('app.save')}
+        </button>
+      </form>
+
+      {/* Backup & Restore */}
+      <div className="mt-4 space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <h3 className="text-sm font-bold uppercase text-slate-500">{t('settings.backupSection')}</h3>
+        <p className="text-xs text-slate-600">{t('settings.backupNote')}</p>
+        <button
+          type="button"
+          onClick={() => void handleExport()}
+          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-bold text-white"
+        >
+          <Download className="h-4 w-4" />
+          <span>{t('settings.exportBackup')}</span>
+        </button>
+        <label className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-800">
+          <Upload className="h-4 w-4" />
+          <span>{t('settings.importBackup')}</span>
+          <input
+            ref={restoreInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={(e) => void handleRestore(e)}
+          />
+        </label>
+      </div>
+
+      {/* Danger zone */}
+      <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4">
+        <button
+          type="button"
+          onClick={() => void handleReset()}
+          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-red-600 text-sm font-bold text-white"
+        >
+          <Trash2 className="h-4 w-4" />
+          <span>{t('settings.resetApp')}</span>
+        </button>
+      </div>
+
+      <p className="mt-4 text-center text-xs text-slate-500">{t('settings.version')}</p>
+    </div>
+  );
+}

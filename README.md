@@ -1,0 +1,96 @@
+# dokan-bill
+
+**नेपालीमा पढ्नुहोस्:** [README.ne.md](./README.ne.md)
+
+**License:** MIT | **PWA:** Installable | **Storage:** 100% Offline (IndexedDB) | **PRs:** Welcome
+
+> Free, offline billing and credit book for small shops in Nepal. Works on any phone. No account, no internet needed.
+
+*(Name options considered during project setup: **dokan-bill**, `pasal-hisab`, `kirana-bill`.)*
+
+## Live Demo
+
+Deploy this repository's `dist/` build for free on GitHub Pages (workflow included in `.github/workflows/deploy.yml`), Netlify, or Cloudflare Pages so shopkeepers can try and install it with one tap.
+
+## Screenshots
+
+Place screenshots captured from your phone in `docs/screenshots/`:
+- `docs/screenshots/sell-ne.png` — Sell screen (Nepali)
+- `docs/screenshots/sell-en.png` — Sell screen (English)
+- `docs/screenshots/credit-ne.png` — Credit (Udharo) book
+- `docs/screenshots/bill-pdf.png` — Generated bill / Tax Invoice
+
+## Features
+
+- **Billing in under 20 seconds** — Search items or tap the mic to speak (`ne-NP` / `en-US`). Add unregistered items directly with a price and keep selling.
+- **PAN or VAT (13%)** — Default is non-VAT (PAN only): VAT never appears on bills. Toggle VAT on in Settings to add 13% only to VAT-applicable items and print **Tax Invoice**.
+- **Stock that never blocks a sale** — Selling before entering stock records a negative count labeled *Opening stock unknown*. Adding a purchase later reconciles it automatically (`-2 + 100 = 98`).
+- **Purchases with bill photos** — Attach multiple supplier bill photos via camera or gallery, stored offline in IndexedDB with a pinch-to-zoom viewer.
+- **Credit (Udharo) book** — Track pending balances per customer, record partial payments, sort by largest or oldest, and send polite reminders over WhatsApp or SMS.
+- **Bikram Sambat (BS) & English (AD) dates** — Switch anytime. Built-in zero-dependency BS 2070–2100 converter.
+- **Nepali & English UI** — Instant toggle (`ने / EN`) on every screen with optional Devanagari numerals (`०१२३४५६७८९`).
+- **Reports & exports** — Today, this week, this month, or custom range; top 10 items; simple bar chart; estimated profit (for items with cost price); PDF & CSV export.
+- **100% offline & local** — All data stays on the phone in IndexedDB via Dexie.js, with one-tap JSON backup & restore.
+
+## Why This Exists
+
+Most billing tools are built for laptops, demand monthly subscriptions, break when the internet drops, and force shopkeepers to spend days entering opening stock before making a single sale. A small kirana or retail shopkeeper in Nepal only needs a phone, a fast bill, an honest credit book, and the confidence that their data is theirs.
+
+## Install on Your Phone
+
+1. Open the hosted app link in **Chrome** (Android) or **Safari** (iPhone).
+2. Wait 2–3 seconds for it to finish loading once.
+3. On Android Chrome, tap the **three dots menu (⋮)** → **Add to Home screen** / **Install app**.
+4. On iPhone Safari, tap **Share** → **Add to Home Screen**.
+5. Open **dokan-bill** from your home screen — it now works without internet.
+
+## Run Locally (Developers)
+
+```bash
+git clone <your-repo-url>/dokan-bill.git
+cd dokan-bill
+npm install
+npm run dev
+```
+
+Useful scripts:
+
+```bash
+npm run typecheck   # TypeScript strict check
+npm run lint        # ESLint
+npm test            # Vitest unit tests (VAT, stock, credit, BS dates)
+npm run build       # Production build + service worker + manifest
+npm run preview     # Preview built dist/ locally
+```
+
+## Tech Stack & Architecture
+
+- **UI**: React 18 + TypeScript + Tailwind CSS (48px minimum touch targets, 16px floor)
+- **Bundler & PWA**: Vite + `vite-plugin-pwa` (Workbox offline precaching)
+- **Database**: IndexedDB via Dexie.js (`src/db/database.ts`) — zero backend required
+- **i18n**: `i18next` + `react-i18next` (`locales/en.json`, `locales/ne.json`)
+- **Dates**: Pure BS ↔ AD lookup table (`src/lib/bsDate.ts`) for BS 2070–2100
+- **PDF & Share**: `html2canvas` + `jsPDF` (preserves Devanagari shaping) + Web Share API
+- **Spreadsheet Import**: SheetJS (`xlsx`) for CSV/Excel inventory import
+- **Voice**: Browser Web Speech API (`src/hooks/useVoiceInput.ts`)
+- **Tests**: Vitest (`src/lib/calc.test.ts`, `src/lib/bsDate.test.ts`)
+
+## Roadmap
+
+- Automatic supplier bill reading (OCR) — extension point marked in `src/screens/PurchaseScreen.tsx`
+- Optional encrypted cloud backup & sync
+- Multi-shop and staff account support
+- Direct Bluetooth thermal printer support (58mm / 80mm ESC/POS)
+- Additional Nepali languages (Maithili, Newari, Tharu, Tamang)
+
+## Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md). Starter issues ready for first-time contributors are listed in [.github/STARTER_ISSUES.md](./.github/STARTER_ISSUES.md).
+
+## Recommended GitHub Topics
+
+`nepal`, `pwa`, `offline-first`, `billing`, `invoice`, `inventory`, `pos`, `nepali`, `bikram-sambat`, `small-business`, `open-source`
+
+## Thank You
+
+Built for small shopkeepers across Nepal who keep local communities running every day. Licensed under the [MIT License](./LICENSE).

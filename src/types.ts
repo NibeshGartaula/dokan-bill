@@ -1,0 +1,113 @@
+export type Language = 'ne' | 'en';
+export type DateSystem = 'bs' | 'ad';
+export type PaymentMethod = 'cash' | 'qr' | 'credit';
+export type CreditEntryType = 'given' | 'paid';
+
+export interface Product {
+  id: string;
+  name: string;
+  defaultPrice: number;
+  costPrice?: number;
+  vatApplicable: boolean;
+  trackStock: boolean;
+  stockQty: number; // May be negative when sold before opening stock is entered
+  lowStockThreshold?: number;
+  createdAt: string; // AD ISO string
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  phone?: string;
+}
+
+export interface SaleItem {
+  productId: string;
+  name: string;
+  qty: number;
+  price: number;
+  vatApplicable: boolean;
+  vatAmount: number;
+  costPrice?: number; // Snapshot for profit reporting
+}
+
+export interface Sale {
+  id: string;
+  billNumber: number;
+  date: string; // AD ISO string
+  items: SaleItem[];
+  subtotal: number;
+  vatTotal: number;
+  total: number;
+  paymentMethod: PaymentMethod;
+  customerId?: string;
+  customerName?: string;
+  note?: string;
+  vatApplied: boolean; // Snapshot of whether shop was VAT-registered at sale time
+}
+
+export interface PurchaseItem {
+  productId: string;
+  name: string;
+  qty: number;
+  costPrice: number;
+}
+
+export interface Purchase {
+  id: string;
+  date: string; // AD ISO string
+  supplierName?: string;
+  items: PurchaseItem[];
+  total: number;
+  billImageIds: string[];
+  note?: string;
+}
+
+export interface CreditEntry {
+  id: string;
+  customerId: string;
+  date: string; // AD ISO string
+  type: CreditEntryType;
+  amount: number;
+  saleId?: string;
+  note?: string;
+}
+
+export interface BillImage {
+  id: string;
+  blob: Blob;
+  createdAt: string; // AD ISO string
+  purchaseId: string;
+}
+
+export interface Settings {
+  id: 'main';
+  setupComplete: boolean;
+  shopName: string;
+  address: string;
+  phone: string;
+  panNumber: string;
+  vatRegistered: boolean;
+  vatNumber?: string;
+  language: Language;
+  dateSystem: DateSystem;
+  devanagariNumerals: boolean;
+  nextBillNumber: number;
+}
+
+export interface BackupData {
+  version: number;
+  exportedAt: string;
+  settings: Settings;
+  products: Product[];
+  customers: Customer[];
+  sales: Sale[];
+  purchases: Purchase[];
+  creditEntries: CreditEntry[];
+  billImages: Array<{
+    id: string;
+    dataUrl: string;
+    createdAt: string;
+    purchaseId: string;
+  }>;
+}
