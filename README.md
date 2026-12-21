@@ -6,7 +6,6 @@
 
 > Free, offline billing and credit book for small shops in Nepal. Works on any phone. No account, no internet needed.
 
-*(Name options considered during project setup: **dokan-bill**, `pasal-hisab`, `kirana-bill`.)*
 
 ## Live Demo
 
@@ -14,11 +13,13 @@ Deploy this repository's `dist/` build for free on GitHub Pages (workflow includ
 
 ## Screenshots
 
-Place screenshots captured from your phone in `docs/screenshots/`:
-- `docs/screenshots/sell-ne.png` — Sell screen (Nepali)
-- `docs/screenshots/sell-en.png` — Sell screen (English)
-- `docs/screenshots/credit-ne.png` — Credit (Udharo) book
-- `docs/screenshots/bill-pdf.png` — Generated bill / Tax Invoice
+| Setup (Nepali) | Setup (English) | Payment Options | Bill Preview |
+| :---: | :---: | :---: | :---: |
+| <img src="./docs/screenshots/setup-ne.jpeg" width="200" alt="Setup screen in Nepali" /> | <img src="./docs/screenshots/setup-en.jpeg" width="200" alt="Setup screen in English" /> | <img src="./docs/screenshots/payment-en.jpeg" width="200" alt="Payment options modal" /> | <img src="./docs/screenshots/bill-preview-en.jpeg" width="200" alt="Generated bill preview" /> |
+
+| Stock & Items | Credit (Udharo) List | Credit Customer Details | Credit Empty State |
+| :---: | :---: | :---: | :---: |
+| <img src="./docs/screenshots/stock-en.jpeg" width="200" alt="Stock and items screen" /> | <img src="./docs/screenshots/credit-list-en.jpeg" width="200" alt="Credit list screen" /> | <img src="./docs/screenshots/credit-detail-en.jpeg" width="200" alt="Credit customer details with WhatsApp and SMS reminders" /> | <img src="./docs/screenshots/credit-empty-en.jpeg" width="200" alt="Credit empty state" /> |
 
 ## Features
 
@@ -87,9 +88,6 @@ npm run preview     # Preview built dist/ locally
 
 Contributions are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md). Starter issues ready for first-time contributors are listed in [.github/STARTER_ISSUES.md](./.github/STARTER_ISSUES.md).
 
-## Recommended GitHub Topics
-
-`nepal`, `pwa`, `offline-first`, `billing`, `invoice`, `inventory`, `pos`, `nepali`, `bikram-sambat`, `small-business`, `open-source`
 
 ## Thank You
 
