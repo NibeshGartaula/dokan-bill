@@ -254,6 +254,7 @@
     "authFailed": "अभी साइन इन नहीं हो सका। फिर से कोशिश करें।",
     "about": "dokan-bill के बारे में",
     "developer": "Developer: Nibesh Gartaula",
+    "appVersion": "Version: 1.2.0",
     "version": "Developer: Nibesh Gartaula"
   },
   "paymentMethods": {

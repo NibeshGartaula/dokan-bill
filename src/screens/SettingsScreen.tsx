@@ -371,6 +371,7 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
       </div>
 
       <div className="mt-4 space-y-1 text-center text-xs text-slate-500">
+        <p className="font-medium">{t('settings.appVersion')}</p>
         <p className="font-medium">{t('settings.developer')}</p>
         <a
           href="https://nibeshgartaula.com.np"
@@ -378,7 +379,7 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
           rel="noopener noreferrer"
           className="inline-block font-semibold text-teal-700 underline"
         >
-          https://nibeshgartaula.com.np
+          nibeshgartaula.com.np
         </a>
       </div>
     </div>
