@@ -6,7 +6,6 @@
 
 > Free, offline billing and credit book for small shops in Nepal. Works on any phone. No account, no internet needed.
 
-
 ## Live Demo
 
 Deploy this repository's `dist/` build for free on GitHub Pages (workflow included in `.github/workflows/deploy.yml`), Netlify, or Cloudflare Pages so shopkeepers can try and install it with one tap.
@@ -23,13 +22,17 @@ Deploy this repository's `dist/` build for free on GitHub Pages (workflow includ
 
 ## Features
 
-- **Billing in under 20 seconds** — Search items or tap the mic to speak (`ne-NP` / `en-US`). Add unregistered items directly with a price and keep selling.
+- **Billing in under 20 seconds** — Search items or tap the mic to speak (`ne-NP`, `en-US`, or `hi-IN`). Add unregistered items directly with a price and keep selling.
 - **PAN or VAT (13%)** — Default is non-VAT (PAN only): VAT never appears on bills. Toggle VAT on in Settings to add 13% only to VAT-applicable items and print **Tax Invoice**.
+- **Numeric Phone & PAN Validation** — Phone (`7–15` digits) and PAN (`6–15` digits) fields use numeric mobile keyboards and automatically reject invalid non-digit characters across Setup, Settings, and Credit customer forms.
 - **Stock that never blocks a sale** — Selling before entering stock records a negative count labeled *Opening stock unknown*. Adding a purchase later reconciles it automatically (`-2 + 100 = 98`).
 - **Purchases with bill photos** — Attach multiple supplier bill photos via camera or gallery, stored offline in IndexedDB with a pinch-to-zoom viewer.
 - **Credit (Udharo) book** — Track pending balances per customer, record partial payments, sort by largest or oldest, and send polite reminders over WhatsApp or SMS.
-- **Bikram Sambat (BS) & English (AD) dates** — Switch anytime. Built-in zero-dependency BS 2070–2100 converter.
-- **Nepali & English UI** — Instant toggle (`ने / EN`) on every screen with optional Devanagari numerals (`०१२३४५६७८९`).
+- **Bikram Sambat (BS) & English (AD) dates** — Switch anytime. Built-in zero-dependency BS 2070–2100 converter with Nepali, English, and Hindi month names.
+- **Nepali, English & Hindi UI** — Instant toggle (`ने → EN → हि`) on every screen with optional Devanagari numerals (`०१२३४५६७८९`).
+- **Optional Firebase Google Sign-In** — Sign in with Google from Settings when online (`src/lib/firebase.ts`). Your shop data remains offline-first on the device.
+- **Google Analytics / Tag Manager** — Integrated via `index.html` (`GTM-W3GVVXLJ`) and optional Firebase Analytics.
+- **Automated Maintenance Script** — `scripts/scheduled-check.mjs` checks locale key parity across `en.json`, `ne.json`, and `hi.json`, and runs automatically via GitHub Actions (`.github/workflows/scheduled-maintenance.yml`) every two days at 18:30 UTC (12:15 AM NPT, inside the 11:00 PM – 3:00 AM window) along with typecheck, lint, unit tests, and build.
 - **Reports & exports** — Today, this week, this month, or custom range; top 10 items; simple bar chart; estimated profit (for items with cost price); PDF & CSV export.
 - **100% offline & local** — All data stays on the phone in IndexedDB via Dexie.js, with one-tap JSON backup & restore.
 
@@ -54,14 +57,29 @@ npm install
 npm run dev
 ```
 
-Useful scripts:
+### Optional Firebase Configuration
+
+Firebase Google Sign-In and Firebase Analytics read from Vite environment variables so keys are never hard-coded in git. Create a local `.env` file (gitignored) and add matching secrets in your deployment platform:
+
+```env
+VITE_FIREBASE_API_KEY=your_api_key
+VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your_project_id
+VITE_FIREBASE_STORAGE_BUCKET=your_project.firebasestorage.app
+VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+VITE_FIREBASE_APP_ID=your_app_id
+VITE_FIREBASE_MEASUREMENT_ID=your_measurement_id
+```
+
+### Useful Scripts
 
 ```bash
-npm run typecheck   # TypeScript strict check
-npm run lint        # ESLint
-npm test            # Vitest unit tests (VAT, stock, credit, BS dates)
-npm run build       # Production build + service worker + manifest
-npm run preview     # Preview built dist/ locally
+npm run typecheck       # TypeScript strict check
+npm run lint            # ESLint
+npm test                # Vitest unit tests (VAT, stock, credit, BS dates, validation)
+npm run check:scheduled # Locale parity & health check (runs every 2 days in GitHub Actions)
+npm run build           # Production build + service worker + manifest
+npm run preview         # Preview built dist/ locally
 ```
 
 ## Tech Stack & Architecture
@@ -69,12 +87,14 @@ npm run preview     # Preview built dist/ locally
 - **UI**: React 18 + TypeScript + Tailwind CSS (48px minimum touch targets, 16px floor)
 - **Bundler & PWA**: Vite + `vite-plugin-pwa` (Workbox offline precaching)
 - **Database**: IndexedDB via Dexie.js (`src/db/database.ts`) — zero backend required
-- **i18n**: `i18next` + `react-i18next` (`locales/en.json`, `locales/ne.json`)
+- **Auth & Analytics**: Firebase Auth (Google Sign-In) + Firebase Analytics + Google Tag Manager
+- **i18n**: `i18next` + `react-i18next` (`locales/en.json`, `locales/ne.json`, `locales/hi.json`)
+- **Validation**: Pure numeric sanitization & validation (`src/lib/validation.ts`)
 - **Dates**: Pure BS ↔ AD lookup table (`src/lib/bsDate.ts`) for BS 2070–2100
 - **PDF & Share**: `html2canvas` + `jsPDF` (preserves Devanagari shaping) + Web Share API
 - **Spreadsheet Import**: SheetJS (`xlsx`) for CSV/Excel inventory import
 - **Voice**: Browser Web Speech API (`src/hooks/useVoiceInput.ts`)
-- **Tests**: Vitest (`src/lib/calc.test.ts`, `src/lib/bsDate.test.ts`)
+- **Tests**: Vitest (`src/lib/calc.test.ts`, `src/lib/bsDate.test.ts`, `src/lib/validation.test.ts`)
 
 ## Roadmap
 
@@ -87,7 +107,6 @@ npm run preview     # Preview built dist/ locally
 ## Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md). Starter issues ready for first-time contributors are listed in [.github/STARTER_ISSUES.md](./.github/STARTER_ISSUES.md).
-
 
 ## Thank You
 
