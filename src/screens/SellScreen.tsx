@@ -18,6 +18,7 @@ import {
 import { db, makeId, recordSale, undoSale } from '../db/database';
 import { calculateBill } from '../lib/calc';
 import { formatCurrency, formatNumber } from '../lib/format';
+import { isValidPhone, sanitizeDigits } from '../lib/validation';
 import { useVoiceInput } from '../hooks/useVoiceInput';
 import { BillView } from '../components/BillView';
 import type { Customer, Product, Sale, Settings } from '../types';
@@ -189,6 +190,10 @@ export function SellScreen({ settings }: SellScreenProps) {
       const existing = customers.find((c) => c.id === customerId);
       customerName = existing?.name ?? '';
     } else if (newCustomerName.trim()) {
+      if (!isValidPhone(newCustomerPhone)) {
+        setCreditError(t('setup.invalidPhone'));
+        return;
+      }
       const newCustomer: Customer = {
         id: makeId(),
         name: newCustomerName.trim(),
@@ -588,8 +593,11 @@ export function SellScreen({ settings }: SellScreenProps) {
                 {!selectedCustomerId && (
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={15}
                     value={newCustomerPhone}
-                    onChange={(e) => setNewCustomerPhone(e.target.value)}
+                    onChange={(e) => setNewCustomerPhone(sanitizeDigits(e.target.value, 15))}
                     placeholder={t('sell.customerPhonePlaceholder')}
                     className="min-h-[48px] w-full rounded-xl border border-slate-300 px-3.5 text-base"
                   />

@@ -11,6 +11,7 @@ import {
   type FirebaseUser
 } from '../lib/firebase';
 import { setAppLanguage } from '../i18n';
+import { isValidPan, isValidPhone, sanitizeDigits } from '../lib/validation';
 import type { BackupData, DateSystem, Language, Settings } from '../types';
 
 interface SettingsScreenProps {
@@ -73,6 +74,14 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isValidPhone(phone)) {
+      setMessage(t('setup.invalidPhone'));
+      return;
+    }
+    if (!isValidPan(panNumber)) {
+      setMessage(t('setup.invalidPan'));
+      return;
+    }
     const updated = await saveSettings({
       shopName: shopName.trim(),
       address: address.trim(),
@@ -151,8 +160,11 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
           />
           <input
             type="tel"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={15}
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => setPhone(sanitizeDigits(e.target.value, 15))}
             placeholder={t('setup.phone')}
             className="min-h-[48px] w-full rounded-xl border border-slate-300 px-3 text-base"
           />
@@ -162,8 +174,11 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
           <h3 className="text-sm font-bold uppercase text-slate-500">{t('settings.taxSection')}</h3>
           <input
             type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={15}
             value={panNumber}
-            onChange={(e) => setPanNumber(e.target.value)}
+            onChange={(e) => setPanNumber(sanitizeDigits(e.target.value, 15))}
             placeholder={t('setup.panNumber')}
             className="min-h-[48px] w-full rounded-xl border border-slate-300 px-3 text-base"
           />

@@ -51,7 +51,9 @@
     "dateBS": "Nepali (BS)",
     "dateAD": "English (AD)",
     "startButton": "Start Selling",
-    "nameRequired": "Please enter your shop name."
+    "nameRequired": "Please enter your shop name.",
+    "invalidPhone": "Phone number must contain 7 to 15 digits only.",
+    "invalidPan": "PAN number must contain 6 to 15 digits only."
   },
   "sell": {
     "searchPlaceholder": "Type item name or tap mic...",

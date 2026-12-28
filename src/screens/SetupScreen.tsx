@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Store } from 'lucide-react';
 import { saveSettings } from '../db/database';
 import { setAppLanguage } from '../i18n';
+import { isValidPan, isValidPhone, sanitizeDigits } from '../lib/validation';
 import type { DateSystem, Language, Settings } from '../types';
 
 interface SetupScreenProps {
@@ -31,6 +32,14 @@ export function SetupScreen({ initialSettings, onComplete }: SetupScreenProps) {
     e.preventDefault();
     if (!shopName.trim()) {
       setError(t('setup.nameRequired'));
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      setError(t('setup.invalidPhone'));
+      return;
+    }
+    if (!isValidPan(panNumber)) {
+      setError(t('setup.invalidPan'));
       return;
     }
     setError('');
@@ -130,8 +139,11 @@ export function SetupScreen({ initialSettings, onComplete }: SetupScreenProps) {
             <input
               id="setup-phone"
               type="tel"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={15}
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setPhone(sanitizeDigits(e.target.value, 15))}
               placeholder={t('setup.phonePlaceholder')}
               className="min-h-[48px] w-full rounded-xl border border-slate-300 px-3.5 text-base"
             />
@@ -145,8 +157,11 @@ export function SetupScreen({ initialSettings, onComplete }: SetupScreenProps) {
             <input
               id="setup-pan"
               type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={15}
               value={panNumber}
-              onChange={(e) => setPanNumber(e.target.value)}
+              onChange={(e) => setPanNumber(sanitizeDigits(e.target.value, 15))}
               placeholder={t('setup.panPlaceholder')}
               className="min-h-[48px] w-full rounded-xl border border-slate-300 px-3.5 text-base"
             />
