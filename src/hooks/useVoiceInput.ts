@@ -59,7 +59,7 @@ export function useVoiceInput(lang: Language, onResult: (text: string) => void) 
 
     setError(null);
     const rec = new Ctor();
-    rec.lang = lang === 'ne' ? 'ne-NP' : 'en-US';
+    rec.lang = lang === 'ne' ? 'ne-NP' : lang === 'hi' ? 'hi-IN' : 'en-US';
     rec.interimResults = false;
     rec.maxAlternatives = 1;
 

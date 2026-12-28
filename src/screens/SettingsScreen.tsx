@@ -215,7 +215,7 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
 
         <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <h3 className="text-sm font-bold uppercase text-slate-500">{t('settings.preferencesSection')}</h3>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => setLanguage('ne')}
@@ -233,6 +233,15 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
               }`}
             >
               English
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage('hi')}
+              className={`min-h-[48px] rounded-xl border-2 font-bold ${
+                language === 'hi' ? 'border-teal-700 bg-teal-50 text-teal-800' : 'border-slate-200'
+              }`}
+            >
+              हिन्दी
             </button>
           </div>
 

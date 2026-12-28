@@ -83,6 +83,21 @@ export const BS_MONTH_NAMES_NE = [
   'चैत'
 ] as const;
 
+export const BS_MONTH_NAMES_HI = [
+  'वैशाख',
+  'ज्येष्ठ',
+  'आषाढ़',
+  'श्रावण',
+  'भाद्रपद',
+  'आश्विन',
+  'कार्तिक',
+  'मार्गशीर्ष',
+  'पौष',
+  'माघ',
+  'फाल्गुन',
+  'चैत्र'
+] as const;
+
 /**
  * Convert an AD Date (or ISO string) to Bikram Sambat (BSDate).
  * Returns null if the date falls outside BS 2070–2100.
@@ -139,8 +154,10 @@ export function bsToAd(bs: BSDate): Date {
   return new Date(utcDate.getUTCFullYear(), utcDate.getUTCMonth(), utcDate.getUTCDate());
 }
 
-export function formatBsDate(bs: BSDate, lang: 'ne' | 'en' = 'en'): string {
-  const monthName = lang === 'ne' ? BS_MONTH_NAMES_NE[bs.month - 1] : BS_MONTH_NAMES_EN[bs.month - 1];
+export function formatBsDate(bs: BSDate, lang: 'ne' | 'en' | 'hi' = 'en'): string {
+  const names =
+    lang === 'ne' ? BS_MONTH_NAMES_NE : lang === 'hi' ? BS_MONTH_NAMES_HI : BS_MONTH_NAMES_EN;
+  const monthName = names[bs.month - 1];
   return `${bs.day} ${monthName} ${bs.year}`;
 }
 

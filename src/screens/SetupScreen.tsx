@@ -75,7 +75,7 @@ export function SetupScreen({ initialSettings, onComplete }: SetupScreenProps) {
             <label className="mb-2 block text-sm font-bold text-slate-800">
               {t('setup.languageLabel')}
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => handleLangChange('ne')}
@@ -97,6 +97,17 @@ export function SetupScreen({ initialSettings, onComplete }: SetupScreenProps) {
                 }`}
               >
                 English
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLangChange('hi')}
+                className={`min-h-[48px] rounded-xl border-2 text-base font-bold transition-colors ${
+                  language === 'hi'
+                    ? 'border-teal-700 bg-teal-50 text-teal-800'
+                    : 'border-slate-200 bg-white text-slate-700'
+                }`}
+              >
+                हिन्दी
               </button>
             </div>
           </div>

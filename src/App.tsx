@@ -60,7 +60,8 @@ export default function App() {
   }
 
   const handleToggleLanguage = async () => {
-    const nextLang = settings.language === 'ne' ? 'en' : 'ne';
+    const nextLang =
+      settings.language === 'ne' ? 'en' : settings.language === 'en' ? 'hi' : 'ne';
     setAppLanguage(nextLang);
     const updated = await saveSettings({ language: nextLang });
     setSettings(updated);

@@ -40,10 +40,14 @@ export function TopBar({
           <button
             type="button"
             onClick={onToggleLanguage}
-            className="flex h-12 min-w-[64px] items-center justify-center rounded-xl bg-teal-800/80 px-3 text-sm font-bold text-white active:bg-teal-900"
+            className="flex h-12 min-w-[68px] items-center justify-center rounded-xl bg-teal-800/80 px-3 text-sm font-bold text-white active:bg-teal-900"
             aria-label="Toggle language"
           >
-            {settings.language === 'ne' ? `${t('app.langShortNe')} / ${t('app.langShortEn')}` : `${t('app.langShortEn')} / ${t('app.langShortNe')}`}
+            {settings.language === 'ne'
+              ? `${t('app.langShortNe')} → ${t('app.langShortEn')}`
+              : settings.language === 'en'
+                ? `${t('app.langShortEn')} → ${t('app.langShortHi')}`
+                : `${t('app.langShortHi')} → ${t('app.langShortNe')}`}
           </button>
 
           <button

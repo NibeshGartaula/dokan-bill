@@ -24,10 +24,10 @@ export function formatCurrency(
   lang: Language,
   devanagari: boolean
 ): string {
-  const prefix = lang === 'ne' ? 'रु' : 'Rs';
+  const prefix = lang === 'ne' || lang === 'hi' ? 'रु' : 'Rs';
   const rounded = Math.round((amount + Number.EPSILON) * 100) / 100;
   const num = formatNumber(rounded, {
-    devanagari: lang === 'ne' && devanagari,
+    devanagari: (lang === 'ne' || lang === 'hi') && devanagari,
     decimals: Number.isInteger(rounded) ? 0 : 2
   });
   return `${prefix} ${num}`;
@@ -47,14 +47,14 @@ export function formatDisplayDate(
     const bs = adToBs(d);
     text = bs ? formatBsDate(bs, lang) : d.toISOString().slice(0, 10);
   } else {
-    text = d.toLocaleDateString(lang === 'ne' ? 'en-GB' : 'en-GB', {
+    text = d.toLocaleDateString('en-GB', {
       day: '2-digit',
       month: 'short',
       year: 'numeric'
     });
   }
 
-  return lang === 'ne' && devanagari ? toDevanagariDigits(text) : text;
+  return (lang === 'ne' || lang === 'hi') && devanagari ? toDevanagariDigits(text) : text;
 }
 
 export function formatDisplayDateTime(
@@ -72,7 +72,7 @@ export function formatDisplayDateTime(
     hour12: true
   });
   const combined = `${datePart}, ${timePart}`;
-  return lang === 'ne' && devanagari ? toDevanagariDigits(combined) : combined;
+  return (lang === 'ne' || lang === 'hi') && devanagari ? toDevanagariDigits(combined) : combined;
 }
 
 export function toLocalDateInputValue(isoDate: string): string {

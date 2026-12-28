@@ -1,4 +1,4 @@
-export type Language = 'ne' | 'en';
+export type Language = 'ne' | 'en' | 'hi';
 export type DateSystem = 'bs' | 'ad';
 export type PaymentMethod = 'cash' | 'qr' | 'credit';
 export type CreditEntryType = 'given' | 'paid';
