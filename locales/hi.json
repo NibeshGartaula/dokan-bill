@@ -253,7 +253,8 @@
     "authNotConfigured": "इस बिल्ड में Google साइन इन सेट नहीं है।",
     "authFailed": "अभी साइन इन नहीं हो सका। फिर से कोशिश करें।",
     "about": "dokan-bill के बारे में",
-    "version": "संस्करण 0.1.0 • MIT ओपन सोर्स"
+    "developer": "Developer: Nibesh Gartaula",
+    "version": "Developer: Nibesh Gartaula"
   },
   "paymentMethods": {
     "cash": "नकद",

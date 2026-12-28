@@ -253,7 +253,8 @@
     "authNotConfigured": "Google Sign-In is not configured in this build.",
     "authFailed": "Could not sign in right now. Please try again.",
     "about": "About dokan-bill",
-    "version": "Version 0.1.0 • MIT Open Source"
+    "developer": "Developer: Nibesh Gartaula",
+    "version": "Developer: Nibesh Gartaula"
   },
   "paymentMethods": {
     "cash": "Cash",

@@ -370,7 +370,17 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
         </button>
       </div>
 
-      <p className="mt-4 text-center text-xs text-slate-500">{t('settings.version')}</p>
+      <div className="mt-4 space-y-1 text-center text-xs text-slate-500">
+        <p className="font-medium">{t('settings.developer')}</p>
+        <a
+          href="https://nibeshgartaula.com.np"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-block font-semibold text-teal-700 underline"
+        >
+          https://nibeshgartaula.com.np
+        </a>
+      </div>
     </div>
   );
 }
