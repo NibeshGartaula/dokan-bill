@@ -1,8 +1,15 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, Trash2, Upload } from 'lucide-react';
+import { Download, LogIn, LogOut, Trash2, Upload } from 'lucide-react';
 import { clearAllData, saveSettings } from '../db/database';
 import { downloadBackupJson, restoreBackup } from '../lib/backup';
+import {
+  isFirebaseConfigured,
+  signInWithGoogle,
+  signOutUser,
+  subscribeToAuth,
+  type FirebaseUser
+} from '../lib/firebase';
 import { setAppLanguage } from '../i18n';
 import type { BackupData, DateSystem, Language, Settings } from '../types';
 
@@ -26,6 +33,43 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
   const [dateSystem, setDateSystem] = useState<DateSystem>(settings.dateSystem);
   const [devanagariNumerals, setDevanagariNumerals] = useState(settings.devanagariNumerals);
   const [message, setMessage] = useState<string | null>(null);
+  const [authUser, setAuthUser] = useState<FirebaseUser | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+
+  useEffect(() => {
+    return subscribeToAuth((user) => setAuthUser(user));
+  }, []);
+
+  const handleGoogleSignIn = async () => {
+    if (!isFirebaseConfigured()) {
+      setMessage(t('settings.authNotConfigured'));
+      return;
+    }
+    setAuthBusy(true);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg === 'OFFLINE') {
+        setMessage(t('settings.authOffline'));
+      } else if (msg === 'FIREBASE_NOT_CONFIGURED') {
+        setMessage(t('settings.authNotConfigured'));
+      } else {
+        setMessage(t('settings.authFailed'));
+      }
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setAuthBusy(true);
+    try {
+      await signOutUser();
+    } finally {
+      setAuthBusy(false);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -216,6 +260,54 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
           {t('app.save')}
         </button>
       </form>
+
+      {/* Optional Google Sign-In */}
+      <div className="mt-4 space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <h3 className="text-sm font-bold uppercase text-slate-500">{t('settings.accountSection')}</h3>
+        <p className="text-xs text-slate-600">{t('settings.accountNote')}</p>
+        {authUser ? (
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-3 rounded-xl bg-teal-50 p-3">
+              {authUser.photoURL && (
+                <img
+                  src={authUser.photoURL}
+                  alt={authUser.displayName ?? 'User'}
+                  className="h-10 w-10 rounded-full border border-teal-200"
+                  referrerPolicy="no-referrer"
+                />
+              )}
+              <div className="min-w-0">
+                <div className="text-xs font-medium text-teal-800">{t('settings.signedInAs')}</div>
+                <div className="truncate text-sm font-bold text-slate-900">
+                  {authUser.displayName || authUser.email}
+                </div>
+                {authUser.email && authUser.displayName && (
+                  <div className="truncate text-xs text-slate-600">{authUser.email}</div>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={authBusy}
+              onClick={() => void handleSignOut()}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-800 disabled:opacity-60"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>{t('settings.signOut')}</span>
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={authBusy}
+            onClick={() => void handleGoogleSignIn()}
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-teal-700 bg-white text-sm font-bold text-teal-800 active:bg-teal-50 disabled:opacity-60"
+          >
+            <LogIn className="h-4 w-4" />
+            <span>{t('settings.signInGoogle')}</span>
+          </button>
+        )}
+      </div>
 
       {/* Backup & Restore */}
       <div className="mt-4 space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

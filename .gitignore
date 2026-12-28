@@ -33,3 +33,6 @@ lighthouse-report.json
 .env
 .env.*
 !.env.example
+
+# PowerShell cache
+Microsoft/

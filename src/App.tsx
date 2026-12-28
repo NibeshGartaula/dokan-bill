@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getOrCreateSettings, saveSettings } from './db/database';
+import { initFirebaseAnalytics } from './lib/firebase';
 import { setAppLanguage } from './i18n';
 import { TopBar } from './components/TopBar';
 import { BottomNav, type TabId } from './components/BottomNav';
@@ -24,6 +25,7 @@ export default function App() {
       setAppLanguage(s.language);
       setSettings(s);
     });
+    void initFirebaseAnalytics();
   }, []);
 
   useEffect(() => {
