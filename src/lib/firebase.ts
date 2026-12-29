@@ -10,14 +10,29 @@ import {
   type User
 } from 'firebase/auth';
 
+// Default public Firebase Web SDK configuration for dokan-bill-3938f.
+// Can be overridden via VITE_FIREBASE_* environment variables when building.
+const DEFAULT_FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyDbj7zUhX-LuQAR4suzdBII1SxYkNxCTXM',
+  authDomain: 'dokan-bill-3938f.firebaseapp.com',
+  projectId: 'dokan-bill-3938f',
+  storageBucket: 'dokan-bill-3938f.firebasestorage.app',
+  messagingSenderId: '963089684574',
+  appId: '1:963089684574:web:74122c47c481dea243fccf',
+  measurementId: 'G-T3QPXXECQY'
+};
+
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || DEFAULT_FIREBASE_CONFIG.apiKey,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || DEFAULT_FIREBASE_CONFIG.authDomain,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || DEFAULT_FIREBASE_CONFIG.projectId,
+  storageBucket:
+    import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || DEFAULT_FIREBASE_CONFIG.storageBucket,
+  messagingSenderId:
+    import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || DEFAULT_FIREBASE_CONFIG.messagingSenderId,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || DEFAULT_FIREBASE_CONFIG.appId,
+  measurementId:
+    import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || DEFAULT_FIREBASE_CONFIG.measurementId
 };
 
 export function isFirebaseConfigured(): boolean {
