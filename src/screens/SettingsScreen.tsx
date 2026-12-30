@@ -31,6 +31,13 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
   const [panNumber, setPanNumber] = useState(settings.panNumber);
   const [vatRegistered, setVatRegistered] = useState(settings.vatRegistered);
   const [vatNumber, setVatNumber] = useState(settings.vatNumber ?? '');
+  const [vatRate, setVatRate] = useState(String(settings.vatRate ?? 13));
+  const [gstRegistered, setGstRegistered] = useState(Boolean(settings.gstRegistered));
+  const [gstNumber, setGstNumber] = useState(settings.gstNumber ?? '');
+  const [defaultGstRate, setDefaultGstRate] = useState(String(settings.defaultGstRate ?? 18));
+  const [gstSupplyType, setGstSupplyType] = useState<'intra' | 'inter'>(
+    settings.gstSupplyType ?? 'intra'
+  );
   const [language, setLanguage] = useState<Language>(settings.language);
   const [dateSystem, setDateSystem] = useState<DateSystem>(settings.dateSystem);
   const [devanagariNumerals, setDevanagariNumerals] = useState(settings.devanagariNumerals);
@@ -84,6 +91,8 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
       setMessage(t('setup.invalidPan'));
       return;
     }
+    const parsedVatRate = Number(vatRate);
+    const parsedGstRate = Number(defaultGstRate);
     const updated = await saveSettings({
       shopName: shopName.trim(),
       address: address.trim(),
@@ -91,6 +100,11 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
       panNumber: panNumber.trim(),
       vatRegistered,
       vatNumber: vatRegistered ? vatNumber.trim() : '',
+      vatRate: Number.isFinite(parsedVatRate) && parsedVatRate >= 0 && parsedVatRate <= 100 ? parsedVatRate : 13,
+      gstRegistered: !vatRegistered && gstRegistered,
+      gstNumber: !vatRegistered && gstRegistered ? gstNumber.trim().toUpperCase() : '',
+      defaultGstRate: Number.isFinite(parsedGstRate) && parsedGstRate >= 0 && parsedGstRate <= 100 ? parsedGstRate : 18,
+      gstSupplyType,
       language,
       dateSystem,
       devanagariNumerals,
@@ -254,13 +268,126 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
             </button>
           </div>
           {vatRegistered && (
-            <input
-              type="text"
-              value={vatNumber}
-              onChange={(e) => setVatNumber(e.target.value)}
-              placeholder={t('setup.vatNumber')}
-              className="min-h-[48px] w-full rounded-xl border border-slate-300 px-3 text-base"
-            />
+            <div className="grid grid-cols-3 gap-2">
+              <input
+                type="text"
+                value={vatNumber}
+                onChange={(e) => setVatNumber(e.target.value)}
+                placeholder={t('setup.vatNumber')}
+                className="col-span-2 min-h-[48px] w-full rounded-xl border border-slate-300 px-3 text-base"
+              />
+              <div className="relative">
+                <input
+                  type="number"
+                  step="any"
+                  min="0"
+                  max="100"
+                  value={vatRate}
+                  onChange={(e) => setVatRate(e.target.value)}
+                  aria-label={t('settings.vatRate')}
+                  placeholder="13"
+                  className="min-h-[48px] w-full rounded-xl border border-slate-300 px-2.5 pr-6 text-right text-base font-bold tabular-nums"
+                />
+                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-500">
+                  %
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Optional India GST */}
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 className="text-sm font-bold uppercase text-slate-500">{t('settings.gstSection')}</h3>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setGstRegistered(false)}
+              className={`min-h-[48px] rounded-xl border-2 font-bold ${
+                !gstRegistered ? 'border-teal-700 bg-teal-50 text-teal-800' : 'border-slate-200'
+              }`}
+            >
+              GST: {t('app.no')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setVatRegistered(false);
+                setGstRegistered(true);
+              }}
+              className={`min-h-[48px] rounded-xl border-2 font-bold ${
+                gstRegistered && !vatRegistered ? 'border-teal-700 bg-teal-50 text-teal-800' : 'border-slate-200'
+              }`}
+            >
+              GST: {t('app.yes')}
+            </button>
+          </div>
+          {gstRegistered && !vatRegistered && (
+            <>
+              <input
+                type="text"
+                maxLength={15}
+                value={gstNumber}
+                onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
+                placeholder={t('settings.gstNumber')}
+                className="min-h-[48px] w-full rounded-xl border border-slate-300 px-3 text-base uppercase"
+              />
+              <div>
+                <div className="mb-1.5 text-xs font-bold text-slate-600">
+                  {t('settings.gstDefaultRate')}
+                </div>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {['5', '12', '18', '28'].map((rate) => (
+                    <button
+                      key={rate}
+                      type="button"
+                      onClick={() => setDefaultGstRate(rate)}
+                      className={`min-h-[42px] rounded-xl border text-sm font-bold ${
+                        defaultGstRate === rate
+                          ? 'border-teal-700 bg-teal-50 text-teal-800'
+                          : 'border-slate-200 bg-white text-slate-700'
+                      }`}
+                    >
+                      {rate}%
+                    </button>
+                  ))}
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    max="100"
+                    value={defaultGstRate}
+                    onChange={(e) => setDefaultGstRate(e.target.value)}
+                    aria-label={t('settings.gstDefaultRate')}
+                    className="min-h-[42px] w-full rounded-xl border border-slate-300 px-1 text-center text-sm font-bold"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setGstSupplyType('intra')}
+                  className={`min-h-[46px] rounded-xl border text-xs font-bold ${
+                    gstSupplyType === 'intra'
+                      ? 'border-teal-700 bg-teal-50 text-teal-800'
+                      : 'border-slate-200 bg-white text-slate-700'
+                  }`}
+                >
+                  {t('settings.gstSupplyIntra')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGstSupplyType('inter')}
+                  className={`min-h-[46px] rounded-xl border text-xs font-bold ${
+                    gstSupplyType === 'inter'
+                      ? 'border-teal-700 bg-teal-50 text-teal-800'
+                      : 'border-slate-200 bg-white text-slate-700'
+                  }`}
+                >
+                  {t('settings.gstSupplyInter')}
+                </button>
+              </div>
+            </>
           )}
         </div>
 

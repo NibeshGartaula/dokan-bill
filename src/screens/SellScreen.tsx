@@ -32,6 +32,8 @@ interface CartItem {
   costPrice?: number;
   discountType?: DiscountType;
   discountValue?: number;
+  gstRate?: number;
+  hsnCode?: string;
 }
 
 interface SellScreenProps {
@@ -89,6 +91,7 @@ export function SellScreen({ settings }: SellScreenProps) {
     return products.some((p) => p.name.trim().toLowerCase() === q);
   }, [products, query]);
 
+  const effectiveVatRatePct = settings.vatRate ?? 13;
   const parsedBillDiscountVal = Number(billDiscountValue);
   const bill = useMemo(
     () =>
@@ -97,9 +100,26 @@ export function SellScreen({ settings }: SellScreenProps) {
         settings.vatRegistered,
         parsedBillDiscountVal > 0 && Number.isFinite(parsedBillDiscountVal)
           ? { type: billDiscountType, value: parsedBillDiscountVal }
+          : undefined,
+        effectiveVatRatePct / 100,
+        !settings.vatRegistered && settings.gstRegistered
+          ? {
+              enabled: true,
+              defaultRate: settings.defaultGstRate ?? 18,
+              supplyType: settings.gstSupplyType ?? 'intra'
+            }
           : undefined
       ),
-    [cart, settings.vatRegistered, billDiscountType, parsedBillDiscountVal]
+    [
+      cart,
+      settings.vatRegistered,
+      settings.gstRegistered,
+      settings.defaultGstRate,
+      settings.gstSupplyType,
+      effectiveVatRatePct,
+      billDiscountType,
+      parsedBillDiscountVal
+    ]
   );
 
   const addProductToCart = (product: Product) => {
@@ -118,7 +138,9 @@ export function SellScreen({ settings }: SellScreenProps) {
           qty: 1,
           price: product.defaultPrice,
           vatApplicable: product.vatApplicable,
-          costPrice: product.costPrice
+          costPrice: product.costPrice,
+          gstRate: product.gstRate,
+          hsnCode: product.hsnCode
         }
       ];
     });
@@ -224,7 +246,16 @@ export function SellScreen({ settings }: SellScreenProps) {
       customerPhone: useBuyerDetails ? buyerPhone.trim() || undefined : undefined,
       buyerPan: useBuyerDetails ? buyerPan.trim() || undefined : undefined,
       note: saleNote.trim() || undefined,
-      vatApplied: settings.vatRegistered
+      vatApplied: settings.vatRegistered,
+      vatRate: settings.vatRegistered ? effectiveVatRatePct : undefined,
+      gstApplied: !settings.vatRegistered && Boolean(settings.gstRegistered),
+      gstSupplyType:
+        !settings.vatRegistered && settings.gstRegistered
+          ? (settings.gstSupplyType ?? 'intra')
+          : undefined,
+      cgstTotal: bill.cgstTotal > 0 ? bill.cgstTotal : undefined,
+      sgstTotal: bill.sgstTotal > 0 ? bill.sgstTotal : undefined,
+      igstTotal: bill.igstTotal > 0 ? bill.igstTotal : undefined
     });
 
     setSavedSale(sale);

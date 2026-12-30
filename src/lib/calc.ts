@@ -12,11 +12,19 @@ export interface CartLineInput {
   costPrice?: number;
   discountType?: DiscountType;
   discountValue?: number;
+  gstRate?: number;
+  hsnCode?: string;
 }
 
 export interface BillDiscountInput {
   type: DiscountType;
   value: number;
+}
+
+export interface GstOptions {
+  enabled: boolean;
+  defaultRate: number; // e.g., 5, 12, 18, 28
+  supplyType: 'intra' | 'inter';
 }
 
 export interface CalculatedBill {
@@ -25,8 +33,11 @@ export interface CalculatedBill {
   itemDiscountTotal: number;
   billDiscountAmount: number;
   discountTotal: number;
-  subtotal: number; // Net subtotal after all discounts (before VAT)
-  vatTotal: number;
+  subtotal: number; // Net subtotal after all discounts (before tax)
+  vatTotal: number; // Holds VAT total OR total GST when GST mode is active
+  cgstTotal: number;
+  sgstTotal: number;
+  igstTotal: number;
   total: number;
 }
 
@@ -43,13 +54,15 @@ function resolveDiscount(baseAmount: number, type?: DiscountType, value?: number
 
 /**
  * Calculate line items, per-item & whole-bill discounts, subtotal,
- * VAT (only when shop is VAT-registered and product is vatApplicable), and grand total.
+ * VAT (when vatRegistered) OR India GST (when gstOptions.enabled and !vatRegistered),
+ * and grand total.
  */
 export function calculateBill(
   lines: CartLineInput[],
   vatRegistered: boolean,
   billDiscount?: BillDiscountInput,
-  vatRate: number = VAT_RATE
+  vatRate: number = VAT_RATE,
+  gstOptions?: GstOptions
 ): CalculatedBill {
   const validLines = lines.filter((line) => line.qty > 0);
   let grossSubtotal = 0;
@@ -78,12 +91,44 @@ export function calculateBill(
   const discountFactor =
     afterItemDiscountTotal > 0 ? netSubtotal / afterItemDiscountTotal : 1;
 
+  const useGst = !vatRegistered && Boolean(gstOptions?.enabled);
+  const safeVatRate = Number.isFinite(vatRate) && vatRate >= 0 ? vatRate : VAT_RATE;
+
   let vatTotal = 0;
+  let cgstTotal = 0;
+  let sgstTotal = 0;
+  let igstTotal = 0;
+
   const items: SaleItem[] = prepared.map(({ line, price, discountAmount, lineNet }) => {
     const taxableBase = round2(lineNet * discountFactor);
-    const vatAmount =
-      vatRegistered && line.vatApplicable ? round2(taxableBase * vatRate) : 0;
-    vatTotal = round2(vatTotal + vatAmount);
+    let vatAmount = 0;
+    let cgstAmount = 0;
+    let sgstAmount = 0;
+    let igstAmount = 0;
+    let effectiveGstRate: number | undefined;
+
+    if (vatRegistered && line.vatApplicable) {
+      vatAmount = round2(taxableBase * safeVatRate);
+      vatTotal = round2(vatTotal + vatAmount);
+    } else if (useGst && gstOptions) {
+      const rate =
+        typeof line.gstRate === 'number' && Number.isFinite(line.gstRate) && line.gstRate >= 0
+          ? line.gstRate
+          : Math.max(0, gstOptions.defaultRate);
+      effectiveGstRate = rate;
+      const lineTax = round2((taxableBase * rate) / 100);
+      if (gstOptions.supplyType === 'inter') {
+        igstAmount = lineTax;
+        igstTotal = round2(igstTotal + igstAmount);
+      } else {
+        cgstAmount = round2(lineTax / 2);
+        sgstAmount = round2(lineTax - cgstAmount);
+        cgstTotal = round2(cgstTotal + cgstAmount);
+        sgstTotal = round2(sgstTotal + sgstAmount);
+      }
+      vatAmount = lineTax;
+      vatTotal = round2(vatTotal + lineTax);
+    }
 
     return {
       productId: line.productId,
@@ -99,6 +144,15 @@ export function calculateBill(
             discountValue: line.discountValue,
             discountAmount
           }
+        : {}),
+      ...(useGst
+        ? {
+            gstRate: effectiveGstRate,
+            hsnCode: line.hsnCode,
+            cgstAmount,
+            sgstAmount,
+            igstAmount
+          }
         : {})
     };
   });
@@ -111,6 +165,9 @@ export function calculateBill(
     discountTotal: round2(itemDiscountTotal + billDiscountAmount),
     subtotal: netSubtotal,
     vatTotal,
+    cgstTotal,
+    sgstTotal,
+    igstTotal,
     total: round2(netSubtotal + vatTotal)
   };
 }

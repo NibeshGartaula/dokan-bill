@@ -13,6 +13,8 @@ export interface Product {
   stockQty: number; // May be negative when sold before opening stock is entered
   lowStockThreshold?: number;
   createdAt: string; // AD ISO string
+  gstRate?: number;
+  hsnCode?: string;
 }
 
 export interface Customer {
@@ -34,6 +36,11 @@ export interface SaleItem {
   discountType?: DiscountType;
   discountValue?: number;
   discountAmount?: number; // Resolved currency discount on this line
+  gstRate?: number;
+  hsnCode?: string;
+  cgstAmount?: number;
+  sgstAmount?: number;
+  igstAmount?: number;
 }
 
 export type SaleStatus = 'active' | 'cancelled';
@@ -64,6 +71,12 @@ export interface Sale {
   billDiscountType?: DiscountType;
   billDiscountValue?: number;
   billDiscountAmount?: number;
+  vatRate?: number; // Snapshot of VAT % (e.g., 13, 10, 5, 0)
+  gstApplied?: boolean;
+  gstSupplyType?: 'intra' | 'inter';
+  cgstTotal?: number;
+  sgstTotal?: number;
+  igstTotal?: number;
 }
 
 export interface PurchaseItem {
@@ -109,6 +122,11 @@ export interface Settings {
   panNumber: string;
   vatRegistered: boolean;
   vatNumber?: string;
+  vatRate?: number; // Default 13 when undefined
+  gstRegistered?: boolean;
+  gstNumber?: string;
+  defaultGstRate?: number; // Default 18 when undefined
+  gstSupplyType?: 'intra' | 'inter';
   language: Language;
   dateSystem: DateSystem;
   devanagariNumerals: boolean;

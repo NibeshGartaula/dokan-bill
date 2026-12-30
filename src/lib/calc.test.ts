@@ -202,3 +202,47 @@ describe('discount + VAT calculations', () => {
     expect(result.total).toBe(287.55);
   });
 });
+
+describe('custom VAT rate and India GST calculations', () => {
+  it('applies custom VAT rate (e.g. 5%) instead of fixed 13%', () => {
+    const result = calculateBill(
+      [{ productId: '1', name: 'Tea', qty: 2, price: 100, vatApplicable: true }],
+      true,
+      undefined,
+      0.05
+    );
+    expect(result.subtotal).toBe(200);
+    expect(result.vatTotal).toBe(10);
+    expect(result.total).toBe(210);
+  });
+
+  it('splits India GST into CGST + SGST for intra-state supply', () => {
+    const result = calculateBill(
+      [{ productId: '1', name: 'Shirt', qty: 1, price: 1000, vatApplicable: false, gstRate: 12 }],
+      false,
+      undefined,
+      0.13,
+      { enabled: true, defaultRate: 18, supplyType: 'intra' }
+    );
+    expect(result.cgstTotal).toBe(60);
+    expect(result.sgstTotal).toBe(60);
+    expect(result.igstTotal).toBe(0);
+    expect(result.vatTotal).toBe(120);
+    expect(result.total).toBe(1120);
+  });
+
+  it('applies India GST as IGST for inter-state supply', () => {
+    const result = calculateBill(
+      [{ productId: '1', name: 'Device', qty: 1, price: 1000, vatApplicable: false }],
+      false,
+      undefined,
+      0.13,
+      { enabled: true, defaultRate: 18, supplyType: 'inter' }
+    );
+    expect(result.cgstTotal).toBe(0);
+    expect(result.sgstTotal).toBe(0);
+    expect(result.igstTotal).toBe(180);
+    expect(result.vatTotal).toBe(180);
+    expect(result.total).toBe(1180);
+  });
+});

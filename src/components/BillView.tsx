@@ -291,7 +291,7 @@ export function BillView({
           </table>
 
           <div className="space-y-1.5 border-b border-dashed border-slate-400 py-3 text-sm">
-            {(showVat || (sale.discountTotal && sale.discountTotal > 0)) && (
+            {(showVat || sale.gstApplied || (sale.discountTotal && sale.discountTotal > 0)) && (
               <>
                 <div className="flex justify-between">
                   <span className="text-slate-700">{t('bill.subtotal')}</span>
@@ -318,9 +318,35 @@ export function BillView({
                 ) : null}
                 {showVat && (
                   <div className="flex justify-between">
-                    <span className="text-slate-700">{t('bill.vat13')}</span>
+                    <span className="text-slate-700">
+                      {t('bill.vat')} ({formatNumber(sale.vatRate ?? 13, { devanagari })}%)
+                    </span>
                     <span className="tabular-nums">{formatCurrency(sale.vatTotal, lang, settings.devanagariNumerals)}</span>
                   </div>
+                )}
+                {!showVat && sale.gstApplied && sale.gstSupplyType === 'inter' && (
+                  <div className="flex justify-between">
+                    <span className="text-slate-700">{t('bill.igst')}</span>
+                    <span className="tabular-nums">
+                      {formatCurrency(sale.igstTotal ?? sale.vatTotal, lang, settings.devanagariNumerals)}
+                    </span>
+                  </div>
+                )}
+                {!showVat && sale.gstApplied && sale.gstSupplyType !== 'inter' && (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-slate-700">{t('bill.cgst')}</span>
+                      <span className="tabular-nums">
+                        {formatCurrency(sale.cgstTotal ?? 0, lang, settings.devanagariNumerals)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-700">{t('bill.sgst')}</span>
+                      <span className="tabular-nums">
+                        {formatCurrency(sale.sgstTotal ?? 0, lang, settings.devanagariNumerals)}
+                      </span>
+                    </div>
+                  </>
                 )}
               </>
             )}
