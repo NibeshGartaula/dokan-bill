@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { db, makeId } from '../db/database';
 import { calculateAllCustomerBalances, calculateCustomerBalance } from '../lib/calc';
-import { formatCurrency, formatDisplayDate } from '../lib/format';
+import { formatCurrency, formatDisplayDate, formatNumber } from '../lib/format';
 import { BillView } from '../components/BillView';
 import type { Customer, Sale, Settings } from '../types';
 
@@ -24,6 +24,7 @@ export function CreditScreen({ settings }: CreditScreenProps) {
   const { t } = useTranslation();
   const customers = useLiveQuery(() => db.customers.orderBy('name').toArray(), []) ?? [];
   const entries = useLiveQuery(() => db.creditEntries.orderBy('date').reverse().toArray(), []) ?? [];
+  const sales = useLiveQuery(() => db.sales.toArray(), []) ?? [];
 
   const [sortBy, setSortBy] = useState<'largest' | 'oldest'>('largest');
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -34,6 +35,11 @@ export function CreditScreen({ settings }: CreditScreenProps) {
   const [viewingSale, setViewingSale] = useState<Sale | null>(null);
 
   const lang = settings.language;
+  const salesById = useMemo(() => {
+    const map = new Map<string, Sale>();
+    for (const s of sales) map.set(s.id, s);
+    return map;
+  }, [sales]);
 
   const balancesMap = useMemo(() => calculateAllCustomerBalances(entries), [entries]);
 
@@ -198,6 +204,11 @@ export function CreditScreen({ settings }: CreditScreenProps) {
                     >
                       <Receipt className="h-3.5 w-3.5" />
                       {t('credit.viewBill')}
+                      {salesById.get(entry.saleId)
+                        ? ` #${formatNumber(salesById.get(entry.saleId)!.billNumber, {
+                            devanagari: lang === 'ne' && settings.devanagariNumerals
+                          })}`
+                        : ''}
                     </button>
                   )}
                 </div>
@@ -262,8 +273,17 @@ export function CreditScreen({ settings }: CreditScreenProps) {
           <BillView
             sale={viewingSale}
             settings={settings}
+            mode="detail"
+            allSales={sales}
             onNewSale={() => setViewingSale(null)}
             onClose={() => setViewingSale(null)}
+            onSaleChanged={(updated) => {
+              if (!updated) {
+                setViewingSale(null);
+              } else {
+                setViewingSale(updated);
+              }
+            }}
           />
         )}
       </div>

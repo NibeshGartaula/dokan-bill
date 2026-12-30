@@ -116,7 +116,28 @@
     "sharePdf": "PDF भेजें",
     "print": "प्रिंट",
     "newSale": "नया बिल",
-    "generatingPdf": "PDF बन रहा है..."
+    "generatingPdf": "PDF बन रहा है...",
+    "cancelled": "रद्द किया गया",
+    "returnTitle": "वापसी / क्रेडिट नोट",
+    "returnBadge": "वापसी",
+    "returnOfBill": "मूल बिल नं",
+    "returnItems": "सामान वापसी",
+    "cancelBill": "बिल रद्द करें",
+    "deleteBill": "बिल हटाएं",
+    "printAgain": "फिर प्रिंट",
+    "cancelConfirm": "यह बिल रद्द करें? इसका नंबर रद्द के रूप में रहेगा, स्टॉक और बिक्री वापस ठीक हो जाएगी।",
+    "deleteConfirm": "यह बिल पूरी तरह हटाएं? इसे वापस नहीं लाया जा सकता।",
+    "returnModalTitle": "सामान वापस करें - बिल",
+    "returnQtyLabel": "वापसी मात्रा",
+    "returnMax": "अधिकतम",
+    "refundMethod": "पैसे का हिसाब कैसे करें?",
+    "refundCash": "नकद वापस करें",
+    "refundCredit": "ग्राहक के उधार से घटाएं",
+    "returnNotePlaceholder": "कारण या नोट (वैकल्पिक)",
+    "saveReturn": "वापसी सेव करें (क्रेडिट नोट)",
+    "returnSelectOne": "कम से कम एक सामान की वापसी मात्रा दर्ज करें।",
+    "returnDone": "वापसी क्रेडिट नोट सेव हो गया।",
+    "noReturnableItems": "इस बिल का सारा सामान पहले ही वापस हो चुका है।"
   },
   "purchase": {
     "title": "खरीद",
@@ -224,7 +245,10 @@
     "revenue": "राशि",
     "noData": "इस समय में कोई बिक्री नहीं हुई।",
     "exportPdf": "PDF निकालें",
-    "exportCsv": "CSV निकालें"
+    "exportCsv": "CSV निकालें",
+    "tapToView": "विवरण देखने के लिए कार्ड दबाएं",
+    "noRecords": "इस अवधि में कोई रिकॉर्ड नहीं है।",
+    "billListTitle": "रिकॉर्ड"
   },
   "settings": {
     "title": "सेटिंग्स",

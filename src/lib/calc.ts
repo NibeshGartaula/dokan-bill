@@ -100,16 +100,59 @@ export function calculateAllCustomerBalances(
   return map;
 }
 
+export function isSaleCancelled(sale: Sale): boolean {
+  return sale.status === 'cancelled';
+}
+
+export function getSaleSign(sale: Sale): 1 | -1 {
+  return sale.isReturn ? -1 : 1;
+}
+
+/**
+ * Calculate how many units of a given item from an original sale can still be returned.
+ */
+export function getRemainingReturnableQty(
+  originalSale: Sale,
+  allSales: Sale[],
+  productId: string,
+  itemName: string
+): number {
+  const originalQty = originalSale.items
+    .filter((i) => i.productId === productId && i.name === itemName)
+    .reduce((sum, i) => sum + i.qty, 0);
+
+  const alreadyReturnedQty = allSales
+    .filter(
+      (s) =>
+        s.isReturn &&
+        !isSaleCancelled(s) &&
+        s.returnOfSaleId === originalSale.id
+    )
+    .reduce(
+      (sum, s) =>
+        sum +
+        s.items
+          .filter((i) => i.productId === productId && i.name === itemName)
+          .reduce((iSum, i) => iSum + i.qty, 0),
+      0
+    );
+
+  return Math.max(0, round2(originalQty - alreadyReturnedQty));
+}
+
 /**
  * Estimated profit for a list of sales.
  * Strictly counts only items that have a defined costPrice (including 0).
+ * Skips cancelled sales and subtracts return/credit note sales.
  */
 export function calculateEstimatedProfit(sales: Sale[]): number {
   let profit = 0;
   for (const sale of sales) {
+    if (isSaleCancelled(sale)) continue;
+    const sign = getSaleSign(sale);
     for (const item of sale.items) {
       if (typeof item.costPrice === 'number' && Number.isFinite(item.costPrice)) {
-        profit = round2(profit + (item.price - item.costPrice) * item.qty);
+        profit = round2(profit + sign * (item.price - item.costPrice) * item.qty);
       }
     }
   }

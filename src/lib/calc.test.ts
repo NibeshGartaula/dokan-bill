@@ -4,7 +4,8 @@ import {
   calculateAllCustomerBalances,
   calculateBill,
   calculateCustomerBalance,
-  calculateEstimatedProfit
+  calculateEstimatedProfit,
+  getRemainingReturnableQty
 } from './calc';
 import type { CreditEntry, Sale } from '../types';
 
@@ -101,5 +102,43 @@ describe('calculateEstimatedProfit', () => {
       }
     ];
     expect(calculateEstimatedProfit(sales)).toBe(25);
+  });
+
+  it('skips cancelled sales and subtracts return/credit note sales', () => {
+    const baseSale: Sale = {
+      id: 's1',
+      billNumber: 1,
+      date: '2026-01-01T00:00:00.000Z',
+      items: [
+        { productId: 'p1', name: 'Noodles', qty: 4, price: 25, vatApplicable: false, vatAmount: 0, costPrice: 20 }
+      ],
+      subtotal: 100,
+      vatTotal: 0,
+      total: 100,
+      paymentMethod: 'cash',
+      vatApplied: false
+    };
+    const cancelledSale: Sale = {
+      ...baseSale,
+      id: 's2',
+      billNumber: 2,
+      status: 'cancelled'
+    };
+    const returnSale: Sale = {
+      ...baseSale,
+      id: 's3',
+      billNumber: 3,
+      isReturn: true,
+      returnOfSaleId: 's1',
+      returnOfBillNumber: 1,
+      items: [
+        { productId: 'p1', name: 'Noodles', qty: 1, price: 25, vatApplicable: false, vatAmount: 0, costPrice: 20 }
+      ],
+      subtotal: 25,
+      total: 25
+    };
+    // baseSale profit = 4 * (25 - 20) = 20; cancelled = 0; return = -1 * (25 - 20) = -5
+    expect(calculateEstimatedProfit([baseSale, cancelledSale, returnSale])).toBe(15);
+    expect(getRemainingReturnableQty(baseSale, [baseSale, cancelledSale, returnSale], 'p1', 'Noodles')).toBe(3);
   });
 });

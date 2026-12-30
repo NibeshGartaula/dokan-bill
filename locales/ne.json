@@ -116,7 +116,28 @@
     "sharePdf": "PDF पठाउनुहोस्",
     "print": "प्रिन्ट",
     "newSale": "नयाँ बिल",
-    "generatingPdf": "PDF बन्दैछ..."
+    "generatingPdf": "PDF बन्दैछ...",
+    "cancelled": "रद्द गरिएको",
+    "returnTitle": "फिर्ता / क्रेडिट नोट",
+    "returnBadge": "फिर्ता",
+    "returnOfBill": "मूल बिल नं",
+    "returnItems": "सामान फिर्ता",
+    "cancelBill": "बिल रद्द",
+    "deleteBill": "बिल मेटाउनुहोस्",
+    "printAgain": "फेरि प्रिन्ट",
+    "cancelConfirm": "यो बिल रद्द गर्ने? बिल नम्बर रद्द भनेर रहनेछ, स्टक र बिक्री फिर्ता हुनेछ।",
+    "deleteConfirm": "यो बिल पूर्ण रूपमा मेटाउने? यो फर्काउन सकिँदैन।",
+    "returnModalTitle": "सामान फिर्ता गर्नुहोस् - बिल",
+    "returnQtyLabel": "फिर्ता संख्या",
+    "returnMax": "बढीमा",
+    "refundMethod": "पैसा कसरी मिलाउने?",
+    "refundCash": "नगद फिर्ता दिनुहोस्",
+    "refundCredit": "ग्राहकको उधारोबाट घटाउनुहोस्",
+    "returnNotePlaceholder": "कारण वा टिपोट (ऐच्छिक)",
+    "saveReturn": "फिर्ता सेभ गर्नुहोस् (क्रेडिट नोट)",
+    "returnSelectOne": "कम्तीमा एउटा सामानको फिर्ता संख्या हाल्नुहोस्।",
+    "returnDone": "फिर्ता क्रेडिट नोट सेभ भयो।",
+    "noReturnableItems": "यो बिलका सबै सामान पहिले नै फिर्ता भइसकेका छन्।"
   },
   "purchase": {
     "title": "खरिद",
@@ -224,7 +245,10 @@
     "revenue": "रकम",
     "noData": "यो समयमा बिक्री छैन।",
     "exportPdf": "PDF निकाल्नुहोस्",
-    "exportCsv": "CSV निकाल्नुहोस्"
+    "exportCsv": "CSV निकाल्नुहोस्",
+    "tapToView": "विवरण हेर्न कार्ड थिच्नुहोस्",
+    "noRecords": "यो समयमा मिल्ने विवरण छैन।",
+    "billListTitle": "विवरणहरू"
   },
   "settings": {
     "title": "सेटिङ",

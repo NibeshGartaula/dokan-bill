@@ -31,6 +31,8 @@ export interface SaleItem {
   costPrice?: number; // Snapshot for profit reporting
 }
 
+export type SaleStatus = 'active' | 'cancelled';
+
 export interface Sale {
   id: string;
   billNumber: number;
@@ -44,6 +46,12 @@ export interface Sale {
   customerName?: string;
   note?: string;
   vatApplied: boolean; // Snapshot of whether shop was VAT-registered at sale time
+  status?: SaleStatus; // undefined treated as 'active' for v1 compatibility
+  cancelledAt?: string;
+  isReturn?: boolean; // true for credit note / return bills
+  returnOfSaleId?: string;
+  returnOfBillNumber?: number;
+  refundMethod?: 'cash' | 'credit';
 }
 
 export interface PurchaseItem {

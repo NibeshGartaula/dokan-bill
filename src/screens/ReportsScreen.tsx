@@ -1,21 +1,33 @@
 import { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
-import { BarChart3, Download, FileSpreadsheet } from 'lucide-react';
+import { BarChart3, ChevronRight, Download, FileSpreadsheet, X } from 'lucide-react';
 import { db } from '../db/database';
-import { calculateEstimatedProfit } from '../lib/calc';
+import { calculateEstimatedProfit, getSaleSign, isSaleCancelled } from '../lib/calc';
 import {
   formatCurrency,
   formatDisplayDate,
+  formatDisplayDateTime,
   formatNumber,
   round2,
   toLocalDateInputValue
 } from '../lib/format';
 import { reportElementToA4Pdf } from '../lib/pdf';
 import { SimpleBarChart, type BarDatum } from '../components/SimpleBarChart';
-import type { Settings } from '../types';
+import { BillView } from '../components/BillView';
+import type { CreditEntry, Customer, Purchase, Sale, Settings } from '../types';
 
 type PeriodKey = 'today' | 'week' | 'month' | 'custom';
+type DrillKey =
+  | 'totalSales'
+  | 'billCount'
+  | 'cashSales'
+  | 'qrSales'
+  | 'creditGiven'
+  | 'creditReceived'
+  | 'totalPurchases'
+  | 'vatCollected'
+  | 'estimatedProfit';
 
 interface ReportsScreenProps {
   settings: Settings;
@@ -28,14 +40,23 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
   const sales = useLiveQuery(() => db.sales.toArray(), []) ?? [];
   const purchases = useLiveQuery(() => db.purchases.toArray(), []) ?? [];
   const creditEntries = useLiveQuery(() => db.creditEntries.toArray(), []) ?? [];
+  const customers = useLiveQuery(() => db.customers.toArray(), []) ?? [];
 
   const [period, setPeriod] = useState<PeriodKey>('today');
   const todayStr = toLocalDateInputValue(new Date().toISOString());
   const [customFrom, setCustomFrom] = useState(todayStr);
   const [customTo, setCustomTo] = useState(todayStr);
+  const [activeDrill, setActiveDrill] = useState<DrillKey | null>(null);
+  const [viewingSale, setViewingSale] = useState<Sale | null>(null);
 
   const lang = settings.language;
   const devanagari = lang === 'ne' && settings.devanagariNumerals;
+
+  const customerMap = useMemo(() => {
+    const map = new Map<string, Customer>();
+    for (const c of customers) map.set(c.id, c);
+    return map;
+  }, [customers]);
 
   const { startMs, endMs } = useMemo(() => {
     const now = new Date();
@@ -58,22 +79,35 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
     };
   }, [period, customFrom, customTo]);
 
-  const inRange = (iso: string) => {
-    const ms = new Date(iso).getTime();
-    return ms >= startMs && ms <= endMs;
-  };
-
   const stats = useMemo(() => {
-    const periodSales = sales.filter((s) => inRange(s.date));
-    const periodPurchases = purchases.filter((p) => inRange(p.date));
-    const periodCredits = creditEntries.filter((c) => inRange(c.date));
+    const inRange = (iso: string) => {
+      const ms = new Date(iso).getTime();
+      return ms >= startMs && ms <= endMs;
+    };
 
-    const totalSales = round2(periodSales.reduce((s, x) => s + x.total, 0));
+    const periodSales = sales
+      .filter((s) => inRange(s.date))
+      .sort((a, b) => b.billNumber - a.billNumber);
+    const activePeriodSales = periodSales.filter((s) => !isSaleCancelled(s));
+    const periodPurchases = purchases
+      .filter((p) => inRange(p.date))
+      .sort((a, b) => b.date.localeCompare(a.date));
+    const periodCredits = creditEntries
+      .filter((c) => inRange(c.date))
+      .sort((a, b) => b.date.localeCompare(a.date));
+
+    const totalSales = round2(
+      activePeriodSales.reduce((s, x) => s + getSaleSign(x) * x.total, 0)
+    );
     const cashSales = round2(
-      periodSales.filter((s) => s.paymentMethod === 'cash').reduce((s, x) => s + x.total, 0)
+      activePeriodSales
+        .filter((s) => (s.isReturn ? s.refundMethod !== 'credit' : s.paymentMethod === 'cash'))
+        .reduce((s, x) => s + getSaleSign(x) * x.total, 0)
     );
     const qrSales = round2(
-      periodSales.filter((s) => s.paymentMethod === 'qr').reduce((s, x) => s + x.total, 0)
+      activePeriodSales
+        .filter((s) => !s.isReturn && s.paymentMethod === 'qr')
+        .reduce((s, x) => s + x.total, 0)
     );
     const creditGiven = round2(
       periodCredits.filter((c) => c.type === 'given').reduce((s, x) => s + x.amount, 0)
@@ -81,27 +115,31 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
     const creditReceived = round2(
       periodCredits.filter((c) => c.type === 'paid').reduce((s, x) => s + x.amount, 0)
     );
-    const vatCollected = round2(periodSales.reduce((s, x) => s + x.vatTotal, 0));
+    const vatCollected = round2(
+      activePeriodSales.reduce((s, x) => s + getSaleSign(x) * x.vatTotal, 0)
+    );
     const totalPurchases = round2(periodPurchases.reduce((s, x) => s + x.total, 0));
-    const estimatedProfit = calculateEstimatedProfit(periodSales);
+    const estimatedProfit = calculateEstimatedProfit(activePeriodSales);
 
     // Top 10 products
     const productMap = new Map<string, { name: string; qty: number; revenue: number }>();
     const dayMap = new Map<string, number>();
 
-    for (const sale of periodSales) {
+    for (const sale of activePeriodSales) {
+      const sign = getSaleSign(sale);
       const dayKey = sale.date.slice(0, 10);
-      dayMap.set(dayKey, round2((dayMap.get(dayKey) ?? 0) + sale.total));
+      dayMap.set(dayKey, round2((dayMap.get(dayKey) ?? 0) + sign * sale.total));
 
       for (const item of sale.items) {
         const prev = productMap.get(item.productId) ?? { name: item.name, qty: 0, revenue: 0 };
-        prev.qty = round2(prev.qty + item.qty);
-        prev.revenue = round2(prev.revenue + item.qty * item.price);
+        prev.qty = round2(prev.qty + sign * item.qty);
+        prev.revenue = round2(prev.revenue + sign * item.qty * item.price);
         productMap.set(item.productId, prev);
       }
     }
 
     const topProducts = Array.from(productMap.values())
+      .filter((p) => p.qty > 0 || p.revenue > 0)
       .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 10);
 
@@ -113,17 +151,20 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
           .split(' ')
           .slice(0, 2)
           .join(' '),
-        value: val
+        value: Math.max(0, val)
       }));
 
     return {
       periodSales,
+      activePeriodSales,
+      periodPurchases,
+      periodCredits,
       totalSales,
       cashSales,
       qrSales,
       creditGiven,
       creditReceived,
-      billCount: periodSales.length,
+      billCount: activePeriodSales.length,
       totalPurchases,
       vatCollected,
       estimatedProfit,
@@ -133,10 +174,13 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
   }, [sales, purchases, creditEntries, startMs, endMs, settings.dateSystem, lang, settings.devanagariNumerals]);
 
   const handleExportCsv = () => {
-    const header = ['Bill No', 'Date', 'Payment', 'Subtotal', 'VAT', 'Total'];
+    const header = ['Bill No', 'Date', 'Status', 'Type', 'Customer', 'Payment', 'Subtotal', 'VAT', 'Total'];
     const rows = stats.periodSales.map((s) => [
       s.billNumber,
       formatDisplayDate(s.date, settings.dateSystem, 'en', false),
+      s.status ?? 'active',
+      s.isReturn ? 'return' : 'sale',
+      `"${(s.customerName ?? '').replace(/"/g, '""')}"`,
       s.paymentMethod,
       s.subtotal,
       s.vatTotal,
@@ -157,19 +201,57 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
     await reportElementToA4Pdf(reportRef.current, `dokan-bill-report-${period}.pdf`);
   };
 
-  const cards = [
-    { label: t('reports.totalSales'), value: formatCurrency(stats.totalSales, lang, settings.devanagariNumerals), highlight: true },
-    { label: t('reports.billCount'), value: formatNumber(stats.billCount, { devanagari }) },
-    { label: t('reports.cashSales'), value: formatCurrency(stats.cashSales, lang, settings.devanagariNumerals) },
-    { label: t('reports.qrSales'), value: formatCurrency(stats.qrSales, lang, settings.devanagariNumerals) },
-    { label: t('reports.creditGiven'), value: formatCurrency(stats.creditGiven, lang, settings.devanagariNumerals) },
-    { label: t('reports.creditReceived'), value: formatCurrency(stats.creditReceived, lang, settings.devanagariNumerals) },
-    { label: t('reports.totalPurchases'), value: formatCurrency(stats.totalPurchases, lang, settings.devanagariNumerals) },
+  const cards: Array<{ key: DrillKey; label: string; value: string; highlight?: boolean }> = [
+    { key: 'totalSales', label: t('reports.totalSales'), value: formatCurrency(stats.totalSales, lang, settings.devanagariNumerals), highlight: true },
+    { key: 'billCount', label: t('reports.billCount'), value: formatNumber(stats.billCount, { devanagari }) },
+    { key: 'cashSales', label: t('reports.cashSales'), value: formatCurrency(stats.cashSales, lang, settings.devanagariNumerals) },
+    { key: 'qrSales', label: t('reports.qrSales'), value: formatCurrency(stats.qrSales, lang, settings.devanagariNumerals) },
+    { key: 'creditGiven', label: t('reports.creditGiven'), value: formatCurrency(stats.creditGiven, lang, settings.devanagariNumerals) },
+    { key: 'creditReceived', label: t('reports.creditReceived'), value: formatCurrency(stats.creditReceived, lang, settings.devanagariNumerals) },
+    { key: 'totalPurchases', label: t('reports.totalPurchases'), value: formatCurrency(stats.totalPurchases, lang, settings.devanagariNumerals) },
     ...(settings.vatRegistered
-      ? [{ label: t('reports.vatCollected'), value: formatCurrency(stats.vatCollected, lang, settings.devanagariNumerals) }]
+      ? [{ key: 'vatCollected' as DrillKey, label: t('reports.vatCollected'), value: formatCurrency(stats.vatCollected, lang, settings.devanagariNumerals) }]
       : []),
-    { label: t('reports.estimatedProfit'), value: formatCurrency(stats.estimatedProfit, lang, settings.devanagariNumerals) }
+    { key: 'estimatedProfit', label: t('reports.estimatedProfit'), value: formatCurrency(stats.estimatedProfit, lang, settings.devanagariNumerals) }
   ];
+
+  const drillTitle = activeDrill ? t(`reports.${activeDrill}`) : '';
+
+  const drillSales: Sale[] = useMemo(() => {
+    if (!activeDrill) return [];
+    if (activeDrill === 'totalSales' || activeDrill === 'billCount') return stats.periodSales;
+    if (activeDrill === 'cashSales') {
+      return stats.periodSales.filter((s) =>
+        s.isReturn ? s.refundMethod !== 'credit' : s.paymentMethod === 'cash'
+      );
+    }
+    if (activeDrill === 'qrSales') {
+      return stats.periodSales.filter((s) => !s.isReturn && s.paymentMethod === 'qr');
+    }
+    if (activeDrill === 'vatCollected') {
+      return stats.periodSales.filter((s) => s.vatTotal > 0);
+    }
+    if (activeDrill === 'estimatedProfit') {
+      return stats.periodSales.filter((s) =>
+        s.items.some((i) => typeof i.costPrice === 'number' && Number.isFinite(i.costPrice))
+      );
+    }
+    return [];
+  }, [activeDrill, stats.periodSales]);
+
+  const drillCredits: CreditEntry[] = useMemo(() => {
+    if (activeDrill === 'creditGiven') return stats.periodCredits.filter((c) => c.type === 'given');
+    if (activeDrill === 'creditReceived') return stats.periodCredits.filter((c) => c.type === 'paid');
+    return [];
+  }, [activeDrill, stats.periodCredits]);
+
+  const drillPurchases: Purchase[] = activeDrill === 'totalPurchases' ? stats.periodPurchases : [];
+
+  const openCreditSale = async (saleId?: string) => {
+    if (!saleId) return;
+    const found = sales.find((s) => s.id === saleId) ?? (await db.sales.get(saleId));
+    if (found) setViewingSale(found);
+  };
 
   return (
     <div className="mx-auto max-w-lg p-3 pb-24">
@@ -239,25 +321,32 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
       <div ref={reportRef} className="space-y-3">
         <div className="grid grid-cols-2 gap-2">
           {cards.map((card) => (
-            <div
-              key={card.label}
-              className={`rounded-2xl border p-3 shadow-sm ${
+            <button
+              key={card.key}
+              type="button"
+              onClick={() => setActiveDrill(card.key)}
+              className={`rounded-2xl border p-3 text-left shadow-sm transition active:scale-[0.98] ${
                 card.highlight
                   ? 'col-span-2 border-teal-700 bg-teal-700 text-white'
                   : 'border-slate-200 bg-white text-slate-900'
               }`}
             >
-              <div className={`text-xs font-semibold ${card.highlight ? 'text-teal-100' : 'text-slate-500'}`}>
-                {card.label}
+              <div className="flex items-center justify-between gap-1">
+                <span className={`text-xs font-semibold ${card.highlight ? 'text-teal-100' : 'text-slate-500'}`}>
+                  {card.label}
+                </span>
+                <ChevronRight className={`h-4 w-4 ${card.highlight ? 'text-teal-200' : 'text-slate-400'}`} />
               </div>
               <div className={`mt-0.5 font-extrabold tabular-nums ${card.highlight ? 'text-3xl' : 'text-lg'}`}>
                 {card.value}
               </div>
-            </div>
+            </button>
           ))}
         </div>
 
-        <p className="px-1 text-xs text-slate-500">{t('reports.profitNote')}</p>
+        <p className="px-1 text-xs text-slate-500">
+          {t('reports.tapToView')} • {t('reports.profitNote')}
+        </p>
 
         {stats.chartData.length > 0 && (
           <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
@@ -295,6 +384,157 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
           )}
         </div>
       </div>
+
+      {/* Drill-down records drawer */}
+      {activeDrill && (
+        <div className="fixed inset-0 z-40 flex flex-col bg-slate-50">
+          <div className="flex items-center justify-between bg-teal-700 px-4 py-3 text-white">
+            <h3 className="truncate pr-2 text-base font-extrabold">{drillTitle}</h3>
+            <button
+              type="button"
+              onClick={() => setActiveDrill(null)}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-800"
+              aria-label={t('app.close')}
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-3 pb-24">
+            <div className="mx-auto max-w-lg space-y-2">
+              {activeDrill === 'totalPurchases' ? (
+                drillPurchases.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-slate-500">{t('reports.noRecords')}</p>
+                ) : (
+                  drillPurchases.map((p) => (
+                    <div
+                      key={p.id}
+                      className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm"
+                    >
+                      <div className="min-w-0 pr-2">
+                        <div className="truncate text-sm font-bold text-slate-900">
+                          {p.supplierName || t('purchase.title')}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {formatDisplayDateTime(p.date, settings.dateSystem, lang, settings.devanagariNumerals)}
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-base font-extrabold text-slate-900 tabular-nums">
+                        {formatCurrency(p.total, lang, settings.devanagariNumerals)}
+                      </div>
+                    </div>
+                  ))
+                )
+              ) : activeDrill === 'creditGiven' || activeDrill === 'creditReceived' ? (
+                drillCredits.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-slate-500">{t('reports.noRecords')}</p>
+                ) : (
+                  drillCredits.map((c) => {
+                    const cust = customerMap.get(c.customerId);
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => void openCreditSale(c.saleId)}
+                        disabled={!c.saleId}
+                        className="flex min-h-[60px] w-full items-center justify-between rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm disabled:opacity-90"
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className="truncate text-sm font-bold text-slate-900">
+                            {cust?.name || t('bill.customer')}
+                          </div>
+                          <div className="text-xs text-slate-500">
+                            {formatDisplayDateTime(c.date, settings.dateSystem, lang, settings.devanagariNumerals)}
+                            {c.note ? ` • ${c.note}` : ''}
+                          </div>
+                        </div>
+                        <div
+                          className={`shrink-0 text-base font-extrabold tabular-nums ${
+                            c.type === 'given' ? 'text-amber-700' : 'text-emerald-700'
+                          }`}
+                        >
+                          {formatCurrency(c.amount, lang, settings.devanagariNumerals)}
+                        </div>
+                      </button>
+                    );
+                  })
+                )
+              ) : drillSales.length === 0 ? (
+                <p className="py-10 text-center text-sm text-slate-500">{t('reports.noRecords')}</p>
+              ) : (
+                drillSales.map((s) => {
+                  const cancelled = isSaleCancelled(s);
+                  const isReturn = Boolean(s.isReturn);
+                  const displayValue =
+                    activeDrill === 'vatCollected'
+                      ? s.vatTotal
+                      : activeDrill === 'estimatedProfit'
+                        ? calculateEstimatedProfit([s])
+                        : s.total;
+                  const signPrefix = isReturn && activeDrill !== 'estimatedProfit' ? '-' : '';
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setViewingSale(s)}
+                      className="flex min-h-[64px] w-full items-center justify-between rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm active:bg-slate-50"
+                    >
+                      <div className="min-w-0 pr-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-sm font-extrabold text-slate-900">
+                            #{formatNumber(s.billNumber, { devanagari })}
+                          </span>
+                          {cancelled && (
+                            <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-red-700">
+                              {t('bill.cancelled')}
+                            </span>
+                          )}
+                          {isReturn && (
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                              {t('bill.returnBadge')}
+                              {s.returnOfBillNumber ? ` #${formatNumber(s.returnOfBillNumber, { devanagari })}` : ''}
+                            </span>
+                          )}
+                        </div>
+                        <div className="truncate text-xs text-slate-600">
+                          {s.customerName ? `${s.customerName} • ` : ''}
+                          {formatDisplayDateTime(s.date, settings.dateSystem, lang, settings.devanagariNumerals)}
+                        </div>
+                      </div>
+                      <div
+                        className={`shrink-0 text-right text-base font-extrabold tabular-nums ${
+                          cancelled ? 'text-slate-400 line-through' : isReturn ? 'text-amber-700' : 'text-slate-900'
+                        }`}
+                      >
+                        {signPrefix}
+                        {formatCurrency(displayValue, lang, settings.devanagariNumerals)}
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {viewingSale && (
+        <BillView
+          sale={viewingSale}
+          settings={settings}
+          mode="detail"
+          allSales={sales}
+          onNewSale={() => setViewingSale(null)}
+          onClose={() => setViewingSale(null)}
+          onSaleChanged={(updated) => {
+            if (!updated) {
+              setViewingSale(null);
+            } else {
+              setViewingSale(updated);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

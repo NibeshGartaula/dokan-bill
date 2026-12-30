@@ -116,7 +116,28 @@
     "sharePdf": "Share PDF",
     "print": "Print",
     "newSale": "New Sale",
-    "generatingPdf": "Preparing PDF..."
+    "generatingPdf": "Preparing PDF...",
+    "cancelled": "Cancelled",
+    "returnTitle": "Return / Credit Note",
+    "returnBadge": "Return",
+    "returnOfBill": "Return of Bill",
+    "returnItems": "Return items",
+    "cancelBill": "Cancel bill",
+    "deleteBill": "Delete bill",
+    "printAgain": "Print again",
+    "cancelConfirm": "Cancel this bill? Its number will be kept as Cancelled, and stock and sales will be restored.",
+    "deleteConfirm": "Delete this bill completely? This cannot be undone.",
+    "returnModalTitle": "Return items from Bill",
+    "returnQtyLabel": "Return qty",
+    "returnMax": "Max",
+    "refundMethod": "How is the money handled?",
+    "refundCash": "Refund in cash",
+    "refundCredit": "Cut from customer udharo",
+    "returnNotePlaceholder": "Reason or note (optional)",
+    "saveReturn": "Save Return (Credit Note)",
+    "returnSelectOne": "Enter a return quantity for at least one item.",
+    "returnDone": "Return saved as Credit Note.",
+    "noReturnableItems": "All items from this bill have already been returned."
   },
   "purchase": {
     "title": "Purchases",
@@ -224,7 +245,10 @@
     "revenue": "Sales",
     "noData": "No sales in this period yet.",
     "exportPdf": "Export PDF",
-    "exportCsv": "Export CSV"
+    "exportCsv": "Export CSV",
+    "tapToView": "Tap a card to view records",
+    "noRecords": "No matching records in this period.",
+    "billListTitle": "Records"
   },
   "settings": {
     "title": "Settings",
