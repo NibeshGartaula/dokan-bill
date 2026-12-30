@@ -103,7 +103,9 @@
     "discountOff": "छुट",
     "addCustomerDetails": "ग्राहकको विवरण थप्नुहोस्",
     "customerNamePlaceholder": "ग्राहकको नाम (ऐच्छिक)",
-    "buyerPanPlaceholder": "खरिदकर्ताको PAN (ऐच्छिक)"
+    "buyerPanPlaceholder": "खरिदकर्ताको PAN (ऐच्छिक)",
+    "scanQrToPay": "तिर्न QR स्क्यान गर्नुहोस्",
+    "qrNext": "अर्को (बिल बनाउनुहोस्)"
   },
   "bill": {
     "titleBill": "बिल",
@@ -290,7 +292,13 @@
     "about": "dokan-bill बारे",
     "developer": "Developer: Nibesh Gartaula",
     "appVersion": "Version: 1.2.0",
-    "version": "Developer: Nibesh Gartaula"
+    "version": "Developer: Nibesh Gartaula",
+    "paymentQrSection": "पसलको पेमेन्ट QR",
+    "paymentQrNote": "eSewa, Fonepay वा UPI QR एकपटक राख्नुहोस्। QR बिक्रीमा पूरा स्क्रिनमा देखिनेछ।",
+    "uploadQr": "QR फोटो राख्नुहोस्",
+    "removeQr": "QR हटाउनुहोस्",
+    "qrInvalidImage": "कृपया सही फोटो फाइल छान्नुहोस्।",
+    "qrSaved": "पेमेन्ट QR सेभ भयो!"
   },
   "paymentMethods": {
     "cash": "नगद",

@@ -113,6 +113,7 @@ export interface Settings {
   dateSystem: DateSystem;
   devanagariNumerals: boolean;
   nextBillNumber: number;
+  paymentQrDataUrl?: string;
 }
 
 export interface BackupData {

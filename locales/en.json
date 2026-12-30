@@ -103,7 +103,9 @@
     "discountOff": "off",
     "addCustomerDetails": "Add customer details",
     "customerNamePlaceholder": "Customer name (optional)",
-    "buyerPanPlaceholder": "Buyer PAN (optional)"
+    "buyerPanPlaceholder": "Buyer PAN (optional)",
+    "scanQrToPay": "Scan QR to pay",
+    "qrNext": "Next (Make Bill)"
   },
   "bill": {
     "titleBill": "Bill",
@@ -290,7 +292,13 @@
     "about": "About dokan-bill",
     "developer": "Developer: Nibesh Gartaula",
     "appVersion": "Version: 1.2.0",
-    "version": "Developer: Nibesh Gartaula"
+    "version": "Developer: Nibesh Gartaula",
+    "paymentQrSection": "Shop payment QR",
+    "paymentQrNote": "Upload your eSewa, Fonepay, or UPI QR once. It shows full screen on QR sales.",
+    "uploadQr": "Upload QR Image",
+    "removeQr": "Remove QR",
+    "qrInvalidImage": "Please choose a valid image file.",
+    "qrSaved": "Payment QR saved!"
   },
   "paymentMethods": {
     "cash": "Cash",

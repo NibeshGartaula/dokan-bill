@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, LogIn, LogOut, Trash2, Upload } from 'lucide-react';
+import { Download, LogIn, LogOut, QrCode, Trash2, Upload } from 'lucide-react';
 import { clearAllData, saveSettings } from '../db/database';
 import { downloadBackupJson, restoreBackup } from '../lib/backup';
 import {
@@ -23,6 +23,7 @@ interface SettingsScreenProps {
 export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenProps) {
   const { t } = useTranslation();
   const restoreInputRef = useRef<HTMLInputElement>(null);
+  const qrInputRef = useRef<HTMLInputElement>(null);
 
   const [shopName, setShopName] = useState(settings.shopName);
   const [address, setAddress] = useState(settings.address);
@@ -33,6 +34,7 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
   const [language, setLanguage] = useState<Language>(settings.language);
   const [dateSystem, setDateSystem] = useState<DateSystem>(settings.dateSystem);
   const [devanagariNumerals, setDevanagariNumerals] = useState(settings.devanagariNumerals);
+  const [paymentQrDataUrl, setPaymentQrDataUrl] = useState(settings.paymentQrDataUrl ?? '');
   const [message, setMessage] = useState<string | null>(null);
   const [authUser, setAuthUser] = useState<FirebaseUser | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
@@ -91,11 +93,60 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
       vatNumber: vatRegistered ? vatNumber.trim() : '',
       language,
       dateSystem,
-      devanagariNumerals
+      devanagariNumerals,
+      paymentQrDataUrl: paymentQrDataUrl || undefined
     });
     setAppLanguage(language);
     onUpdated(updated);
     setMessage(t('settings.saved'));
+  };
+
+  const handleQrUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setMessage(t('settings.qrInvalidImage'));
+      if (qrInputRef.current) qrInputRef.current.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 900;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+        setPaymentQrDataUrl(dataUrl);
+        void saveSettings({ paymentQrDataUrl: dataUrl }).then((updated) => {
+          onUpdated(updated);
+          setMessage(t('settings.qrSaved'));
+        });
+      };
+      img.onerror = () => setMessage(t('settings.qrInvalidImage'));
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+    if (qrInputRef.current) qrInputRef.current.value = '';
+  };
+
+  const handleRemoveQr = async () => {
+    setPaymentQrDataUrl('');
+    const updated = await saveSettings({ paymentQrDataUrl: undefined });
+    onUpdated(updated);
   };
 
   const handleExport = async () => {
@@ -284,6 +335,39 @@ export function SettingsScreen({ settings, onUpdated, onReset }: SettingsScreenP
           {t('app.save')}
         </button>
       </form>
+
+      {/* Shop payment QR */}
+      <div className="mt-4 space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <h3 className="text-sm font-bold uppercase text-slate-500">{t('settings.paymentQrSection')}</h3>
+        <p className="text-xs text-slate-600">{t('settings.paymentQrNote')}</p>
+        {paymentQrDataUrl && (
+          <div className="flex flex-col items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <img
+              src={paymentQrDataUrl}
+              alt={t('settings.paymentQrSection')}
+              className="max-h-52 w-auto rounded-lg bg-white object-contain p-1 shadow-sm"
+            />
+            <button
+              type="button"
+              onClick={() => void handleRemoveQr()}
+              className="text-xs font-bold text-red-600 underline"
+            >
+              {t('settings.removeQr')}
+            </button>
+          </div>
+        )}
+        <label className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-teal-700 bg-white text-sm font-bold text-teal-800 active:bg-teal-50">
+          <QrCode className="h-4 w-4" />
+          <span>{t('settings.uploadQr')}</span>
+          <input
+            ref={qrInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => void handleQrUpload(e)}
+          />
+        </label>
+      </div>
 
       {/* Optional Google Sign-In */}
       <div className="mt-4 space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

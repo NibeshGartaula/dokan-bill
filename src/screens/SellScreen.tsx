@@ -65,6 +65,7 @@ export function SellScreen({ settings }: SellScreenProps) {
   const [buyerPhone, setBuyerPhone] = useState('');
   const [buyerPan, setBuyerPan] = useState('');
   const [paymentError, setPaymentError] = useState('');
+  const [showQrScreen, setShowQrScreen] = useState(false);
 
   const lang = settings.language;
   const devanagari = lang === 'ne' && settings.devanagariNumerals;
@@ -765,7 +766,23 @@ export function SellScreen({ settings }: SellScreenProps) {
                 <div>
                   <button
                     type="button"
-                    onClick={() => void completeSale('qr')}
+                    onClick={() => {
+                      if (addCustomerDetails) {
+                        if (!isValidPhone(buyerPhone)) {
+                          setPaymentError(t('setup.invalidPhone'));
+                          return;
+                        }
+                        if (!isValidPan(buyerPan)) {
+                          setPaymentError(t('setup.invalidPan'));
+                          return;
+                        }
+                      }
+                      if (settings.paymentQrDataUrl) {
+                        setShowQrScreen(true);
+                      } else {
+                        void completeSale('qr');
+                      }
+                    }}
                     className="flex min-h-[60px] w-full items-center justify-center gap-3 rounded-2xl bg-blue-600 text-lg font-extrabold text-white shadow active:bg-blue-700"
                   >
                     <QrCode className="h-6 w-6" />
@@ -859,6 +876,56 @@ export function SellScreen({ settings }: SellScreenProps) {
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Full-screen Shop Payment QR Modal */}
+      {showQrScreen && settings.paymentQrDataUrl && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-white">
+          <div className="flex items-center justify-between bg-blue-700 px-4 py-3 text-white">
+            <span className="text-base font-extrabold">{t('sell.scanQrToPay')}</span>
+            <button
+              type="button"
+              onClick={() => setShowQrScreen(false)}
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-800"
+              aria-label={t('app.close')}
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 p-5 text-center">
+            <div className="text-lg font-extrabold text-slate-900">{settings.shopName}</div>
+            <div className="rounded-2xl bg-blue-50 px-6 py-2">
+              <div className="text-xs font-bold uppercase text-blue-700">{t('sell.grandTotal')}</div>
+              <div className="text-3xl font-extrabold text-blue-900 tabular-nums">
+                {formatCurrency(bill.total, lang, settings.devanagariNumerals)}
+              </div>
+            </div>
+            <img
+              src={settings.paymentQrDataUrl}
+              alt={t('settings.paymentQrSection')}
+              className="max-h-[55vh] w-full max-w-sm rounded-2xl border border-slate-200 bg-white object-contain p-2 shadow-lg"
+            />
+          </div>
+          <div className="pb-safe grid grid-cols-2 gap-3 border-t border-slate-200 bg-white p-4">
+            <button
+              type="button"
+              onClick={() => setShowQrScreen(false)}
+              className="min-h-[56px] rounded-2xl border border-slate-300 text-base font-bold text-slate-700"
+            >
+              {t('app.back')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowQrScreen(false);
+                void completeSale('qr');
+              }}
+              className="min-h-[56px] rounded-2xl bg-blue-600 text-base font-extrabold text-white shadow active:bg-blue-700"
+            >
+              {t('sell.qrNext')}
+            </button>
           </div>
         </div>
       )}
