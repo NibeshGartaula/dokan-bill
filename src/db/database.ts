@@ -3,6 +3,8 @@ import type {
   BillImage,
   CreditEntry,
   Customer,
+  Expense,
+  Loss,
   Product,
   Purchase,
   Sale,
@@ -34,6 +36,8 @@ export class DokanBillDB extends Dexie {
   creditEntries!: Table<CreditEntry, string>;
   billImages!: Table<BillImage, string>;
   settings!: Table<Settings, string>;
+  expenses!: Table<Expense, string>;
+  losses!: Table<Loss, string>;
 
   constructor() {
     super('dokan-bill-db');
@@ -45,6 +49,17 @@ export class DokanBillDB extends Dexie {
       creditEntries: 'id, customerId, date, type, saleId',
       billImages: 'id, purchaseId, createdAt',
       settings: 'id'
+    });
+    this.version(2).stores({
+      products: 'id, name, trackStock, stockQty, createdAt',
+      customers: 'id, name, phone',
+      sales: 'id, billNumber, date, paymentMethod, customerId',
+      purchases: 'id, date, supplierName',
+      creditEntries: 'id, customerId, date, type, saleId',
+      billImages: 'id, purchaseId, createdAt',
+      settings: 'id',
+      expenses: 'id, date, category, recurringParentId',
+      losses: 'id, date, productId'
     });
   }
 }
@@ -386,10 +401,113 @@ export async function deletePurchase(purchaseId: string): Promise<void> {
   );
 }
 
+/**
+ * Record a stock loss (broken/damaged/spoiled) atomically:
+ * 1. Inserts Loss record at cost
+ * 2. Subtracts qty from product stockQty
+ */
+export async function recordLoss(lossData: Omit<Loss, 'id' | 'totalCost'>): Promise<Loss> {
+  return db.transaction('rw', [db.losses, db.products], async () => {
+    const qty = Math.max(0, round2(lossData.qty));
+    const unitCost = Math.max(0, round2(lossData.unitCost));
+    const loss: Loss = {
+      ...lossData,
+      id: makeId(),
+      qty,
+      unitCost,
+      totalCost: round2(qty * unitCost)
+    };
+    await db.losses.add(loss);
+
+    const product = await db.products.get(loss.productId);
+    if (product) {
+      await db.products.update(product.id, {
+        stockQty: applyStockDelta(product.stockQty, -qty)
+      });
+    }
+    return loss;
+  });
+}
+
+/**
+ * Delete a loss record and restore its stock quantity.
+ */
+export async function deleteLoss(lossId: string): Promise<void> {
+  await db.transaction('rw', [db.losses, db.products], async () => {
+    const loss = await db.losses.get(lossId);
+    if (!loss) return;
+
+    const product = await db.products.get(loss.productId);
+    if (product) {
+      await db.products.update(product.id, {
+        stockQty: applyStockDelta(product.stockQty, loss.qty)
+      });
+    }
+    await db.losses.delete(lossId);
+  });
+}
+
+/**
+ * Auto-add due monthly recurring expenses once per month (idempotent).
+ */
+export async function processRecurringExpenses(now: Date = new Date()): Promise<number> {
+  const year = now.getFullYear();
+  const monthIdx = now.getMonth();
+  const monthKey = `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
+  const todayDay = now.getDate();
+
+  return db.transaction('rw', [db.expenses], async () => {
+    const all = await db.expenses.toArray();
+    const templates = all.filter(
+      (e) =>
+        !e.recurringParentId &&
+        typeof e.recurringDay === 'number' &&
+        e.recurringDay >= 1 &&
+        e.recurringDay <= 28
+    );
+
+    let added = 0;
+    for (const tpl of templates) {
+      if (todayDay < (tpl.recurringDay ?? 1)) continue;
+      const tplMonth = tpl.date.slice(0, 7);
+      if (tplMonth >= monthKey) continue; // Don't duplicate in creation month or future
+
+      const alreadyExists = all.some(
+        (e) => e.recurringParentId === tpl.id && e.recurringMonth === monthKey
+      );
+      if (alreadyExists) continue;
+
+      const instanceDate = new Date(year, monthIdx, tpl.recurringDay ?? 1, 9, 0, 0).toISOString();
+      await db.expenses.add({
+        id: makeId(),
+        date: instanceDate,
+        category: tpl.category,
+        customCategory: tpl.customCategory,
+        amount: tpl.amount,
+        note: tpl.note,
+        recurringParentId: tpl.id,
+        recurringMonth: monthKey
+      });
+      added++;
+    }
+    return added;
+  });
+}
+
 export async function clearAllData(): Promise<void> {
   await db.transaction(
     'rw',
-    [db.products, db.customers, db.sales, db.purchases, db.creditEntries, db.billImages, db.settings],
+    [
+      db.products,
+      db.customers,
+      db.sales,
+      db.purchases,
+      db.creditEntries,
+      db.billImages,
+      db.settings,
+      db.expenses,
+      db.losses
+    ],
     async () => {
       await Promise.all([
         db.products.clear(),
@@ -398,6 +516,8 @@ export async function clearAllData(): Promise<void> {
         db.purchases.clear(),
         db.creditEntries.clear(),
         db.billImages.clear(),
+        db.expenses.clear(),
+        db.losses.clear(),
         db.settings.put(DEFAULT_SETTINGS)
       ]);
     }

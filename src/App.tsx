@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getOrCreateSettings, saveSettings } from './db/database';
+import { getOrCreateSettings, processRecurringExpenses, saveSettings } from './db/database';
 import { initFirebaseAnalytics } from './lib/firebase';
 import { setAppLanguage } from './i18n';
 import { TopBar } from './components/TopBar';
@@ -11,6 +11,7 @@ import { PurchaseScreen } from './screens/PurchaseScreen';
 import { InventoryScreen } from './screens/InventoryScreen';
 import { CreditScreen } from './screens/CreditScreen';
 import { ReportsScreen } from './screens/ReportsScreen';
+import { ExpensesScreen } from './screens/ExpensesScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import type { Settings } from './types';
 
@@ -25,6 +26,7 @@ export default function App() {
       setAppLanguage(s.language);
       setSettings(s);
     });
+    void processRecurringExpenses();
     void initFirebaseAnalytics();
   }, []);
 
@@ -82,6 +84,7 @@ export default function App() {
         {activeTab === 'inventory' && <InventoryScreen settings={settings} />}
         {activeTab === 'credit' && <CreditScreen settings={settings} />}
         {activeTab === 'reports' && <ReportsScreen settings={settings} />}
+        {activeTab === 'expenses' && <ExpensesScreen settings={settings} />}
         {activeTab === 'settings' && (
           <SettingsScreen
             settings={settings}

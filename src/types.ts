@@ -134,6 +134,39 @@ export interface Settings {
   paymentQrDataUrl?: string;
 }
 
+export type ExpenseCategory =
+  | 'rent'
+  | 'electricity'
+  | 'water'
+  | 'internet'
+  | 'salary'
+  | 'fuel'
+  | 'other'
+  | 'custom';
+
+export interface Expense {
+  id: string;
+  date: string; // AD ISO string
+  category: ExpenseCategory;
+  customCategory?: string;
+  amount: number;
+  note?: string;
+  recurringDay?: number; // 1..28 if monthly recurring template
+  recurringParentId?: string; // Set on auto-added monthly instances
+  recurringMonth?: string; // YYYY-MM for idempotency
+}
+
+export interface Loss {
+  id: string;
+  date: string; // AD ISO string
+  productId: string;
+  productName: string;
+  qty: number;
+  unitCost: number;
+  totalCost: number;
+  reason?: string;
+}
+
 export interface BackupData {
   version: number;
   exportedAt: string;
@@ -149,4 +182,6 @@ export interface BackupData {
     createdAt: string;
     purchaseId: string;
   }>;
+  expenses?: Expense[];
+  losses?: Loss[];
 }

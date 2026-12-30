@@ -27,7 +27,9 @@ type DrillKey =
   | 'creditReceived'
   | 'totalPurchases'
   | 'vatCollected'
-  | 'estimatedProfit';
+  | 'estimatedProfit'
+  | 'expenses'
+  | 'actualProfit';
 
 interface ReportsScreenProps {
   settings: Settings;
@@ -41,6 +43,8 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
   const purchases = useLiveQuery(() => db.purchases.toArray(), []) ?? [];
   const creditEntries = useLiveQuery(() => db.creditEntries.toArray(), []) ?? [];
   const customers = useLiveQuery(() => db.customers.toArray(), []) ?? [];
+  const expenses = useLiveQuery(() => db.expenses.toArray(), []) ?? [];
+  const losses = useLiveQuery(() => db.losses.toArray(), []) ?? [];
 
   const [period, setPeriod] = useState<PeriodKey>('today');
   const todayStr = toLocalDateInputValue(new Date().toISOString());
@@ -120,6 +124,16 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
     );
     const totalPurchases = round2(periodPurchases.reduce((s, x) => s + x.total, 0));
     const estimatedProfit = calculateEstimatedProfit(activePeriodSales);
+    const periodExpenses = expenses
+      .filter((e) => inRange(e.date))
+      .sort((a, b) => b.date.localeCompare(a.date));
+    const periodLosses = losses
+      .filter((l) => inRange(l.date))
+      .sort((a, b) => b.date.localeCompare(a.date));
+    const totalExpensesOnly = round2(periodExpenses.reduce((s, x) => s + x.amount, 0));
+    const totalLosses = round2(periodLosses.reduce((s, x) => s + x.totalCost, 0));
+    const totalExpensesAndLosses = round2(totalExpensesOnly + totalLosses);
+    const actualProfit = round2(estimatedProfit - totalExpensesAndLosses);
 
     // Top 10 products
     const productMap = new Map<string, { name: string; qty: number; revenue: number }>();
@@ -159,6 +173,8 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
       activePeriodSales,
       periodPurchases,
       periodCredits,
+      periodExpenses,
+      periodLosses,
       totalSales,
       cashSales,
       qrSales,
@@ -168,10 +184,14 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
       totalPurchases,
       vatCollected,
       estimatedProfit,
+      totalExpensesOnly,
+      totalLosses,
+      totalExpensesAndLosses,
+      actualProfit,
       topProducts,
       chartData
     };
-  }, [sales, purchases, creditEntries, startMs, endMs, settings.dateSystem, lang, settings.devanagariNumerals]);
+  }, [sales, purchases, creditEntries, expenses, losses, startMs, endMs, settings.dateSystem, lang, settings.devanagariNumerals]);
 
   const handleExportCsv = () => {
     const header = ['Bill No', 'Date', 'Status', 'Type', 'Customer', 'Payment', 'Subtotal', 'VAT', 'Total'];
@@ -212,7 +232,9 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
     ...(settings.vatRegistered
       ? [{ key: 'vatCollected' as DrillKey, label: t('reports.vatCollected'), value: formatCurrency(stats.vatCollected, lang, settings.devanagariNumerals) }]
       : []),
-    { key: 'estimatedProfit', label: t('reports.estimatedProfit'), value: formatCurrency(stats.estimatedProfit, lang, settings.devanagariNumerals) }
+    { key: 'estimatedProfit', label: t('reports.estimatedProfit'), value: formatCurrency(stats.estimatedProfit, lang, settings.devanagariNumerals) },
+    { key: 'expenses', label: t('reports.expenses'), value: formatCurrency(stats.totalExpensesAndLosses, lang, settings.devanagariNumerals) },
+    { key: 'actualProfit', label: t('reports.actualProfit'), value: formatCurrency(stats.actualProfit, lang, settings.devanagariNumerals) }
   ];
 
   const drillTitle = activeDrill ? t(`reports.${activeDrill}`) : '';
@@ -402,7 +424,54 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
 
           <div className="flex-1 overflow-y-auto p-3 pb-24">
             <div className="mx-auto max-w-lg space-y-2">
-              {activeDrill === 'totalPurchases' ? (
+              {activeDrill === 'expenses' ? (
+                stats.periodExpenses.length === 0 && stats.periodLosses.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-slate-500">{t('reports.noRecords')}</p>
+                ) : (
+                  <>
+                    {stats.periodExpenses.map((e) => (
+                      <div
+                        key={e.id}
+                        className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm"
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className="truncate text-sm font-bold text-slate-900">
+                            {e.category === 'custom' && e.customCategory
+                              ? e.customCategory
+                              : t(`expenses.categories.${e.category}`)}
+                          </div>
+                          <div className="text-xs text-slate-500">
+                            {formatDisplayDateTime(e.date, settings.dateSystem, lang, settings.devanagariNumerals)}
+                            {e.note ? ` • ${e.note}` : ''}
+                          </div>
+                        </div>
+                        <div className="shrink-0 text-base font-extrabold text-slate-900 tabular-nums">
+                          {formatCurrency(e.amount, lang, settings.devanagariNumerals)}
+                        </div>
+                      </div>
+                    ))}
+                    {stats.periodLosses.map((l) => (
+                      <div
+                        key={l.id}
+                        className="flex items-center justify-between rounded-2xl border border-amber-200 bg-amber-50/50 p-3.5 shadow-sm"
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className="truncate text-sm font-bold text-amber-900">
+                            {t('expenses.tabLosses')}: {l.productName} × {formatNumber(l.qty, { devanagari })}
+                          </div>
+                          <div className="text-xs text-amber-800/80">
+                            {formatDisplayDateTime(l.date, settings.dateSystem, lang, settings.devanagariNumerals)}
+                            {l.reason ? ` • ${l.reason}` : ''}
+                          </div>
+                        </div>
+                        <div className="shrink-0 text-base font-extrabold text-amber-800 tabular-nums">
+                          {formatCurrency(l.totalCost, lang, settings.devanagariNumerals)}
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                )
+              ) : activeDrill === 'totalPurchases' ? (
                 drillPurchases.length === 0 ? (
                   <p className="py-10 text-center text-sm text-slate-500">{t('reports.noRecords')}</p>
                 ) : (

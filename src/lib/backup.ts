@@ -16,7 +16,7 @@ async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
 }
 
 export async function exportBackup(): Promise<BackupData> {
-  const [settings, products, customers, sales, purchases, creditEntries, rawImages] =
+  const [settings, products, customers, sales, purchases, creditEntries, rawImages, expenses, losses] =
     await Promise.all([
       getOrCreateSettings(),
       db.products.toArray(),
@@ -24,7 +24,9 @@ export async function exportBackup(): Promise<BackupData> {
       db.sales.toArray(),
       db.purchases.toArray(),
       db.creditEntries.toArray(),
-      db.billImages.toArray()
+      db.billImages.toArray(),
+      db.expenses.toArray(),
+      db.losses.toArray()
     ]);
 
   const billImages = await Promise.all(
@@ -37,7 +39,7 @@ export async function exportBackup(): Promise<BackupData> {
   );
 
   return {
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     settings,
     products,
@@ -45,7 +47,9 @@ export async function exportBackup(): Promise<BackupData> {
     sales,
     purchases,
     creditEntries,
-    billImages
+    billImages,
+    expenses,
+    losses
   };
 }
 
@@ -79,7 +83,17 @@ export async function restoreBackup(data: BackupData): Promise<void> {
 
   await db.transaction(
     'rw',
-    [db.settings, db.products, db.customers, db.sales, db.purchases, db.creditEntries, db.billImages],
+    [
+      db.settings,
+      db.products,
+      db.customers,
+      db.sales,
+      db.purchases,
+      db.creditEntries,
+      db.billImages,
+      db.expenses,
+      db.losses
+    ],
     async () => {
       await Promise.all([
         db.settings.clear(),
@@ -88,7 +102,9 @@ export async function restoreBackup(data: BackupData): Promise<void> {
         db.sales.clear(),
         db.purchases.clear(),
         db.creditEntries.clear(),
-        db.billImages.clear()
+        db.billImages.clear(),
+        db.expenses.clear(),
+        db.losses.clear()
       ]);
 
       await db.settings.put({ ...data.settings, id: 'main' });
@@ -98,6 +114,8 @@ export async function restoreBackup(data: BackupData): Promise<void> {
       if (data.purchases?.length) await db.purchases.bulkPut(data.purchases);
       if (data.creditEntries?.length) await db.creditEntries.bulkPut(data.creditEntries);
       if (hydratedImages.length) await db.billImages.bulkPut(hydratedImages);
+      if (data.expenses?.length) await db.expenses.bulkPut(data.expenses);
+      if (data.losses?.length) await db.losses.bulkPut(data.losses);
     }
   );
 }
