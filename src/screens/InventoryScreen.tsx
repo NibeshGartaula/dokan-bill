@@ -4,16 +4,19 @@ import { useTranslation } from 'react-i18next';
 import * as XLSX from 'xlsx';
 import {
   AlertTriangle,
+  Barcode,
   Boxes,
   ListChecks,
   Minus,
   Plus,
+  Printer,
   Search,
   Trash2,
   Upload,
   X
 } from 'lucide-react';
 import { db, makeId } from '../db/database';
+import { exportBarcodeLabelsPdf, generateInternalBarcode } from '../lib/barcodeLabels';
 import { applyStockDelta } from '../lib/calc';
 import { formatCurrency, formatNumber } from '../lib/format';
 import type { Product, Settings } from '../types';
@@ -39,7 +42,11 @@ export function InventoryScreen({ settings }: InventoryScreenProps) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return products;
-    return products.filter((p) => p.name.toLowerCase().includes(q));
+    return products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        (p.barcode ? p.barcode.toLowerCase().includes(q) : false)
+    );
   }, [products, query]);
 
   const adjustStock = async (product: Product, delta: number) => {
@@ -79,6 +86,7 @@ export function InventoryScreen({ settings }: InventoryScreenProps) {
         editing.lowStockThreshold !== undefined && !Number.isNaN(Number(editing.lowStockThreshold))
           ? Number(editing.lowStockThreshold)
           : undefined,
+      barcode: editing.barcode?.trim() || undefined,
       createdAt: editing.createdAt ?? new Date().toISOString()
     };
 
@@ -166,18 +174,18 @@ export function InventoryScreen({ settings }: InventoryScreenProps) {
         </button>
       </div>
 
-      {/* Optional onboarding / import bar */}
-      <div className="mb-3 grid grid-cols-2 gap-2">
+      {/* Optional onboarding / import / labels bar */}
+      <div className="mb-3 grid grid-cols-3 gap-2">
         <button
           type="button"
           onClick={() => setShowBulk(true)}
-          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2 text-xs font-bold text-slate-800 active:bg-slate-100"
+          className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-slate-300 bg-white px-2 text-xs font-bold text-slate-800 active:bg-slate-100"
         >
-          <ListChecks className="h-4 w-4 text-teal-700" />
+          <ListChecks className="h-4 w-4 shrink-0 text-teal-700" />
           <span className="truncate">{t('inventory.bulkEntry')}</span>
         </button>
-        <label className="flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2 text-xs font-bold text-slate-800 active:bg-slate-100">
-          <Upload className="h-4 w-4 text-teal-700" />
+        <label className="flex min-h-[44px] cursor-pointer items-center justify-center gap-1 rounded-xl border border-slate-300 bg-white px-2 text-xs font-bold text-slate-800 active:bg-slate-100">
+          <Upload className="h-4 w-4 shrink-0 text-teal-700" />
           <span className="truncate">{t('inventory.importFile')}</span>
           <input
             ref={fileInputRef}
@@ -187,6 +195,17 @@ export function InventoryScreen({ settings }: InventoryScreenProps) {
             onChange={(e) => void handleImportFile(e)}
           />
         </label>
+        <button
+          type="button"
+          onClick={() => {
+            const ok = exportBarcodeLabelsPdf(products, t('app.currency'));
+            if (!ok) setNotice(t('inventory.noBarcodesToPrint'));
+          }}
+          className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-slate-300 bg-white px-2 text-xs font-bold text-slate-800 active:bg-slate-100"
+        >
+          <Printer className="h-4 w-4 shrink-0 text-teal-700" />
+          <span className="truncate">{t('inventory.printLabels')}</span>
+        </button>
       </div>
 
       {notice && (
@@ -247,8 +266,14 @@ export function InventoryScreen({ settings }: InventoryScreenProps) {
                       </span>
                     )}
                   </div>
-                  <div className="mt-0.5 text-sm font-semibold text-teal-800">
-                    {formatCurrency(p.defaultPrice, lang, settings.devanagariNumerals)}
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-sm font-semibold text-teal-800">
+                    <span>{formatCurrency(p.defaultPrice, lang, settings.devanagariNumerals)}</span>
+                    {p.barcode && (
+                      <span className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600">
+                        <Barcode className="h-3 w-3" />
+                        {p.barcode}
+                      </span>
+                    )}
                   </div>
                   {isNegative && (
                     <div className="mt-0.5 text-xs font-semibold text-orange-600">
@@ -401,6 +426,36 @@ export function InventoryScreen({ settings }: InventoryScreenProps) {
                 </div>
               </div>
             )}
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                {t('inventory.barcode')} ({t('app.optional')})
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={editing.barcode ?? ''}
+                  onChange={(e) => setEditing({ ...editing, barcode: e.target.value })}
+                  placeholder={t('inventory.barcodePlaceholder')}
+                  className="min-h-[48px] flex-1 rounded-xl border border-slate-300 px-3 font-mono text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const existing = new Set(
+                      products.map((p) => p.barcode).filter((b): b is string => Boolean(b))
+                    );
+                    setEditing({
+                      ...editing,
+                      barcode: generateInternalBarcode(existing)
+                    });
+                  }}
+                  className="min-h-[48px] shrink-0 rounded-xl border border-teal-700 bg-teal-50 px-3 text-xs font-bold text-teal-800 active:bg-teal-100"
+                >
+                  {t('inventory.generateBarcode')}
+                </button>
+              </div>
+            </div>
 
             {settings.vatRegistered && (
               <label className="flex min-h-[48px] cursor-pointer items-center justify-between rounded-xl bg-slate-50 px-3">

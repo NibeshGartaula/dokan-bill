@@ -106,7 +106,12 @@
     "customerNamePlaceholder": "ग्राहक का नाम (वैकल्पिक)",
     "buyerPanPlaceholder": "खरीदार का PAN (वैकल्पिक)",
     "scanQrToPay": "भुगतान के लिए QR स्कैन करें",
-    "qrNext": "आगे (बिल बनाएं)"
+    "qrNext": "आगे (बिल बनाएं)",
+    "scanBarcode": "बारकोड स्कैन",
+    "scanBarcodeHint": "सामान के बारकोड पर कैमरा रखें।",
+    "cameraPermissionDenied": "कैमरा अनुमति नहीं मिली। ब्राउज़र सेटिंग्स में कैमरा अनुमति दें।",
+    "cameraError": "कैमरा खुल नहीं सका। आप टाइप कर सकते हैं या USB स्कैनर इस्तेमाल कर सकते हैं।",
+    "barcodeNotFound": "इस बारकोड का कोई सामान नहीं मिला"
   },
   "bill": {
     "titleBill": "बिल",
@@ -213,7 +218,12 @@
     "bulkTitle": "तेज़ स्टॉक एंट्री",
     "bulkSubtitle": "वैकल्पिक है। चाहें तो डालें, वरना छोड़ दें।",
     "saveAll": "सब सेव करें",
-    "saved": "सेव हो गया!"
+    "saved": "सेव हो गया!",
+    "barcode": "बारकोड",
+    "barcodePlaceholder": "बारकोड स्कैन या टाइप करें",
+    "generateBarcode": "बनाएं",
+    "printLabels": "लेबल प्रिंट",
+    "noBarcodesToPrint": "अभी किसी सामान में बारकोड नहीं है।"
   },
   "credit": {
     "title": "उधार खाता",

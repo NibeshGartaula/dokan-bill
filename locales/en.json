@@ -106,7 +106,12 @@
     "customerNamePlaceholder": "Customer name (optional)",
     "buyerPanPlaceholder": "Buyer PAN (optional)",
     "scanQrToPay": "Scan QR to pay",
-    "qrNext": "Next (Make Bill)"
+    "qrNext": "Next (Make Bill)",
+    "scanBarcode": "Scan barcode",
+    "scanBarcodeHint": "Point camera at a product barcode.",
+    "cameraPermissionDenied": "Camera access was denied. Allow camera permission in browser settings.",
+    "cameraError": "Could not open camera. You can still type or use a USB scanner.",
+    "barcodeNotFound": "No item found for barcode"
   },
   "bill": {
     "titleBill": "Bill",
@@ -213,7 +218,12 @@
     "bulkTitle": "Quick stock entry",
     "bulkSubtitle": "Optional. Enter opening stock for items, or skip anytime.",
     "saveAll": "Save All",
-    "saved": "Saved!"
+    "saved": "Saved!",
+    "barcode": "Barcode",
+    "barcodePlaceholder": "Scan or type barcode",
+    "generateBarcode": "Generate",
+    "printLabels": "Print labels",
+    "noBarcodesToPrint": "No items have barcodes yet."
   },
   "credit": {
     "title": "Credit (Udharo)",

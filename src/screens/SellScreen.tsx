@@ -10,6 +10,7 @@ import {
   Plus,
   QrCode,
   RotateCcw,
+  ScanBarcode,
   Search,
   ShoppingCart,
   Trash2,
@@ -20,6 +21,7 @@ import { calculateBill } from '../lib/calc';
 import { formatCurrency, formatNumber } from '../lib/format';
 import { isValidPan, isValidPhone, sanitizeDigits } from '../lib/validation';
 import { useVoiceInput } from '../hooks/useVoiceInput';
+import { BarcodeScannerModal } from '../components/BarcodeScannerModal';
 import { BillView } from '../components/BillView';
 import type { Customer, DiscountType, Product, Sale, Settings } from '../types';
 
@@ -68,6 +70,7 @@ export function SellScreen({ settings }: SellScreenProps) {
   const [buyerPan, setBuyerPan] = useState('');
   const [paymentError, setPaymentError] = useState('');
   const [showQrScreen, setShowQrScreen] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
 
   const lang = settings.language;
   const devanagari = lang === 'ne' && settings.devanagariNumerals;
@@ -81,7 +84,11 @@ export function SellScreen({ settings }: SellScreenProps) {
     const q = query.trim().toLowerCase();
     if (!q) return [];
     return products
-      .filter((p) => p.name.toLowerCase().includes(q))
+      .filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          (p.barcode ? p.barcode.toLowerCase().includes(q) : false)
+      )
       .slice(0, 8);
   }, [products, query]);
 
@@ -328,6 +335,19 @@ export function SellScreen({ settings }: SellScreenProps) {
                 setQuery(e.target.value);
                 setShowNewItemPrompt(false);
               }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  const code = query.trim().toLowerCase();
+                  if (!code) return;
+                  const match = products.find(
+                    (p) => p.barcode && p.barcode.trim().toLowerCase() === code
+                  );
+                  if (match) {
+                    e.preventDefault();
+                    addProductToCart(match);
+                  }
+                }
+              }}
               placeholder={t('sell.searchPlaceholder')}
               className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white pl-10 pr-9 text-base shadow-sm"
             />
@@ -345,6 +365,15 @@ export function SellScreen({ settings }: SellScreenProps) {
               </button>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setShowScanner(true)}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-teal-700 bg-white text-teal-700 shadow-sm active:bg-teal-50"
+            aria-label={t('sell.scanBarcode')}
+          >
+            <ScanBarcode className="h-6 w-6" />
+          </button>
 
           <button
             type="button"
@@ -909,6 +938,24 @@ export function SellScreen({ settings }: SellScreenProps) {
             )}
           </div>
         </div>
+      )}
+
+      {showScanner && (
+        <BarcodeScannerModal
+          onScan={(code) => {
+            setShowScanner(false);
+            const match = products.find(
+              (p) => p.barcode && p.barcode.trim().toLowerCase() === code.toLowerCase()
+            );
+            if (match) {
+              addProductToCart(match);
+            } else {
+              setQuery(code);
+              setToast(`${t('sell.barcodeNotFound')}: ${code}`);
+            }
+          }}
+          onClose={() => setShowScanner(false)}
+        />
       )}
 
       {/* Full-screen Shop Payment QR Modal */}

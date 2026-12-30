@@ -15,6 +15,7 @@ export interface Product {
   createdAt: string; // AD ISO string
   gstRate?: number;
   hsnCode?: string;
+  barcode?: string;
 }
 
 export interface Customer {
