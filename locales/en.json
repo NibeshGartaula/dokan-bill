@@ -161,7 +161,14 @@
     "saveReturn": "Save Return (Credit Note)",
     "returnSelectOne": "Enter a return quantity for at least one item.",
     "returnDone": "Return saved as Credit Note.",
-    "noReturnableItems": "All items from this bill have already been returned."
+    "noReturnableItems": "All items from this bill have already been returned.",
+    "thermalPrint": "Bluetooth print",
+    "thermalPrinting": "Printing...",
+    "thermalSuccess": "Sent to printer!",
+    "thermalError": "Could not print via Bluetooth. Check printer power or use Print / Share PDF.",
+    "thermalUnsupported": "Direct Bluetooth printing is not supported on this browser (for example iOS Safari). Use Print or Share PDF instead.",
+    "paper58": "58mm",
+    "paper80": "80mm"
   },
   "purchase": {
     "title": "Purchases",

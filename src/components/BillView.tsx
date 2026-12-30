@@ -1,11 +1,16 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Ban, Plus, Printer, RotateCcw, Share2, Trash2, X } from 'lucide-react';
+import { Ban, Bluetooth, Plus, Printer, RotateCcw, Share2, Trash2, X } from 'lucide-react';
 import type { Sale, Settings } from '../types';
 import { cancelSale, deleteSale, returnSaleItems } from '../db/database';
 import { getRemainingReturnableQty, isSaleCancelled } from '../lib/calc';
 import { formatCurrency, formatDisplayDateTime, formatNumber } from '../lib/format';
 import { elementToPdfBlob, shareOrDownloadPdf } from '../lib/pdf';
+import {
+  isBluetoothPrintingSupported,
+  printThermalReceipt,
+  type PaperWidth
+} from '../lib/thermalPrint';
 
 interface BillViewProps {
   sale: Sale;
@@ -37,6 +42,10 @@ export function BillView({
   );
   const [returnNote, setReturnNote] = useState('');
   const [returnError, setReturnError] = useState('');
+  const [paperWidth, setPaperWidth] = useState<PaperWidth>(58);
+  const [thermalBusy, setThermalBusy] = useState(false);
+  const [thermalMessage, setThermalMessage] = useState<string | null>(null);
+  const btSupported = useMemo(() => isBluetoothPrintingSupported(), []);
 
   const showVat = sale.vatApplied;
   const cancelled = isSaleCancelled(sale);
@@ -74,6 +83,29 @@ export function BillView({
       );
     } finally {
       setSharing(false);
+    }
+  };
+
+  const handleThermalPrint = async () => {
+    if (thermalBusy) return;
+    setThermalMessage(null);
+    if (!btSupported) {
+      setThermalMessage(t('bill.thermalUnsupported'));
+      return;
+    }
+    setThermalBusy(true);
+    try {
+      await printThermalReceipt(sale, settings, paperWidth);
+      setThermalMessage(t('bill.thermalSuccess'));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg === 'BLUETOOTH_UNSUPPORTED') {
+        setThermalMessage(t('bill.thermalUnsupported'));
+      } else {
+        setThermalMessage(t('bill.thermalError'));
+      }
+    } finally {
+      setThermalBusy(false);
     }
   };
 
@@ -379,6 +411,48 @@ export function BillView({
       </div>
 
       <div className="no-print pb-safe border-t border-slate-200 bg-white p-3">
+        <div className="mx-auto mb-2 max-w-lg">
+          {btSupported ? (
+            <div className="flex items-center gap-2">
+              <div className="flex overflow-hidden rounded-xl border border-slate-300">
+                <button
+                  type="button"
+                  onClick={() => setPaperWidth(58)}
+                  className={`min-h-[40px] px-2.5 text-xs font-bold ${
+                    paperWidth === 58 ? 'bg-slate-800 text-white' : 'bg-white text-slate-600'
+                  }`}
+                >
+                  {t('bill.paper58')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaperWidth(80)}
+                  className={`min-h-[40px] px-2.5 text-xs font-bold ${
+                    paperWidth === 80 ? 'bg-slate-800 text-white' : 'bg-white text-slate-600'
+                  }`}
+                >
+                  {t('bill.paper80')}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleThermalPrint()}
+                disabled={thermalBusy}
+                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 text-xs font-bold text-blue-800 active:bg-blue-100 disabled:opacity-60"
+              >
+                <Bluetooth className="h-4 w-4" />
+                <span>{thermalBusy ? t('bill.thermalPrinting') : t('bill.thermalPrint')}</span>
+              </button>
+            </div>
+          ) : (
+            <p className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-center text-[11px] font-medium text-slate-600">
+              {t('bill.thermalUnsupported')}
+            </p>
+          )}
+          {thermalMessage && (
+            <p className="mt-1 text-center text-xs font-semibold text-slate-700">{thermalMessage}</p>
+          )}
+        </div>
         {mode === 'detail' ? (
           <div className="mx-auto max-w-lg space-y-2">
             <div className="grid grid-cols-2 gap-2">
