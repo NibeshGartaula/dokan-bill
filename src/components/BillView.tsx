@@ -232,6 +232,12 @@ export function BillView({
                 <span className="font-semibold">{sale.customerName}</span>
               </div>
             )}
+            {sale.buyerPan && (
+              <div className="flex justify-between">
+                <span className="text-slate-600">{t('bill.buyerPan')}:</span>
+                <span className="font-semibold">{sale.buyerPan}</span>
+              </div>
+            )}
             {isReturn && sale.returnOfBillNumber && (
               <div className="flex justify-between text-xs text-amber-800">
                 <span>{t('bill.returnOfBill')}:</span>

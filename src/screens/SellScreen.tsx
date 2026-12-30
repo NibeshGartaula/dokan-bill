@@ -18,7 +18,7 @@ import {
 import { db, makeId, recordSale, undoSale } from '../db/database';
 import { calculateBill } from '../lib/calc';
 import { formatCurrency, formatNumber } from '../lib/format';
-import { isValidPhone, sanitizeDigits } from '../lib/validation';
+import { isValidPan, isValidPhone, sanitizeDigits } from '../lib/validation';
 import { useVoiceInput } from '../hooks/useVoiceInput';
 import { BillView } from '../components/BillView';
 import type { Customer, DiscountType, Product, Sale, Settings } from '../types';
@@ -60,6 +60,11 @@ export function SellScreen({ settings }: SellScreenProps) {
   const [billDiscountType, setBillDiscountType] = useState<DiscountType>('amount');
   const [billDiscountValue, setBillDiscountValue] = useState('');
   const [showBillDiscount, setShowBillDiscount] = useState(false);
+  const [addCustomerDetails, setAddCustomerDetails] = useState(false);
+  const [buyerName, setBuyerName] = useState('');
+  const [buyerPhone, setBuyerPhone] = useState('');
+  const [buyerPan, setBuyerPan] = useState('');
+  const [paymentError, setPaymentError] = useState('');
 
   const lang = settings.language;
   const devanagari = lang === 'ne' && settings.devanagariNumerals;
@@ -188,6 +193,19 @@ export function SellScreen({ settings }: SellScreenProps) {
     paymentMethod: 'cash' | 'qr' | 'credit',
     customer?: { id: string; name: string }
   ) => {
+    setPaymentError('');
+    if (paymentMethod !== 'credit' && addCustomerDetails) {
+      if (!isValidPhone(buyerPhone)) {
+        setPaymentError(t('setup.invalidPhone'));
+        return;
+      }
+      if (!isValidPan(buyerPan)) {
+        setPaymentError(t('setup.invalidPan'));
+        return;
+      }
+    }
+
+    const useBuyerDetails = paymentMethod !== 'credit' && addCustomerDetails;
     const sale = await recordSale({
       date: new Date().toISOString(),
       items: bill.items,
@@ -201,7 +219,9 @@ export function SellScreen({ settings }: SellScreenProps) {
       total: bill.total,
       paymentMethod,
       customerId: customer?.id,
-      customerName: customer?.name,
+      customerName: customer?.name ?? (useBuyerDetails ? buyerName.trim() || undefined : undefined),
+      customerPhone: useBuyerDetails ? buyerPhone.trim() || undefined : undefined,
+      buyerPan: useBuyerDetails ? buyerPan.trim() || undefined : undefined,
       note: saleNote.trim() || undefined,
       vatApplied: settings.vatRegistered
     });
@@ -218,6 +238,11 @@ export function SellScreen({ settings }: SellScreenProps) {
     setCreditError('');
     setBillDiscountValue('');
     setShowBillDiscount(false);
+    setAddCustomerDetails(false);
+    setBuyerName('');
+    setBuyerPhone('');
+    setBuyerPan('');
+    setPaymentError('');
     setToast(t('sell.saleSaved'));
   };
 
@@ -680,6 +705,54 @@ export function SellScreen({ settings }: SellScreenProps) {
 
             {!creditMode ? (
               <div className="space-y-3">
+                <label className="flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={addCustomerDetails}
+                    onChange={(e) => {
+                      setAddCustomerDetails(e.target.checked);
+                      setPaymentError('');
+                    }}
+                    className="h-5 w-5 rounded border-slate-300 text-teal-700 accent-teal-700"
+                  />
+                  <span>{t('sell.addCustomerDetails')}</span>
+                </label>
+
+                {addCustomerDetails && (
+                  <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3">
+                    <input
+                      type="text"
+                      value={buyerName}
+                      onChange={(e) => setBuyerName(e.target.value)}
+                      placeholder={t('sell.customerNamePlaceholder')}
+                      className="min-h-[46px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+                    />
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={15}
+                      value={buyerPhone}
+                      onChange={(e) => setBuyerPhone(sanitizeDigits(e.target.value, 15))}
+                      placeholder={t('sell.customerPhonePlaceholder')}
+                      className="min-h-[46px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+                    />
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={15}
+                      value={buyerPan}
+                      onChange={(e) => setBuyerPan(sanitizeDigits(e.target.value, 15))}
+                      placeholder={t('sell.buyerPanPlaceholder')}
+                      className="min-h-[46px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+                    />
+                    {paymentError && (
+                      <p className="text-xs font-semibold text-red-600">{paymentError}</p>
+                    )}
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={() => void completeSale('cash')}

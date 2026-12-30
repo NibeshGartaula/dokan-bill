@@ -49,6 +49,8 @@ export interface Sale {
   paymentMethod: PaymentMethod;
   customerId?: string;
   customerName?: string;
+  customerPhone?: string;
+  buyerPan?: string;
   note?: string;
   vatApplied: boolean; // Snapshot of whether shop was VAT-registered at sale time
   status?: SaleStatus; // undefined treated as 'active' for v1 compatibility

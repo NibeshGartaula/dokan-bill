@@ -100,7 +100,10 @@
     "billDiscount": "बिल छुट",
     "discountAmount": "रु",
     "discountPercent": "%",
-    "discountOff": "छुट"
+    "discountOff": "छुट",
+    "addCustomerDetails": "ग्राहकको विवरण थप्नुहोस्",
+    "customerNamePlaceholder": "ग्राहकको नाम (ऐच्छिक)",
+    "buyerPanPlaceholder": "खरिदकर्ताको PAN (ऐच्छिक)"
   },
   "bill": {
     "titleBill": "बिल",
@@ -108,6 +111,7 @@
     "billNo": "बिल नं",
     "date": "मिति",
     "customer": "ग्राहक",
+    "buyerPan": "खरिदकर्ताको PAN",
     "pan": "PAN",
     "vat": "VAT",
     "item": "सामान",
