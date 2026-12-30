@@ -292,7 +292,10 @@
     "notSelling": "नबिकेका सामानहरू",
     "noNotSelling": "यो महिनामा सबै सामान बिक्री भए।",
     "chooseMonth": "महिना",
-    "stockLeft": "स्टक"
+    "stockLeft": "स्टक",
+    "monthlyAccounts": "मासिक हिसाब",
+    "monthlyAccountsDesc": "बिक्री, खरिद, डे-बुक, क्यास बुक, नाफा-नोक्सान, उधारो र VAT/GST विवरण।",
+    "exportExcel": "Excel निकाल्नुहोस्"
   },
   "settings": {
     "title": "सेटिङ",

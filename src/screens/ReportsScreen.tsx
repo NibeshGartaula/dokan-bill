@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
-import { BarChart3, ChevronRight, Download, FileSpreadsheet, X } from 'lucide-react';
+import { BarChart3, ChevronRight, Download, FileSpreadsheet, FileText, X } from 'lucide-react';
 import { db } from '../db/database';
 import { calculateEstimatedProfit, getSaleSign, isSaleCancelled } from '../lib/calc';
 import {
@@ -12,6 +12,11 @@ import {
   round2,
   toLocalDateInputValue
 } from '../lib/format';
+import {
+  buildMonthlyAccountingData,
+  exportMonthlyAccountsExcel,
+  exportMonthlyAccountsPdf
+} from '../lib/monthlyAccounts';
 import { reportElementToA4Pdf } from '../lib/pdf';
 import { SimpleBarChart, type BarDatum } from '../components/SimpleBarChart';
 import { BillView } from '../components/BillView';
@@ -52,6 +57,8 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
   const [customFrom, setCustomFrom] = useState(todayStr);
   const [customTo, setCustomTo] = useState(todayStr);
   const [notSellingMonth, setNotSellingMonth] = useState(todayStr.slice(0, 7));
+  const [showMonthlyAccounts, setShowMonthlyAccounts] = useState(false);
+  const [accountsMonth, setAccountsMonth] = useState(todayStr.slice(0, 7));
   const [activeDrill, setActiveDrill] = useState<DrillKey | null>(null);
   const [viewingSale, setViewingSale] = useState<Sale | null>(null);
 
@@ -321,6 +328,29 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
     if (found) setViewingSale(found);
   };
 
+  const monthlyAccountsData = useMemo(() => {
+    if (!showMonthlyAccounts) return null;
+    return buildMonthlyAccountingData(accountsMonth, {
+      sales,
+      purchases,
+      creditEntries,
+      customers,
+      expenses,
+      losses,
+      settings
+    });
+  }, [
+    showMonthlyAccounts,
+    accountsMonth,
+    sales,
+    purchases,
+    creditEntries,
+    customers,
+    expenses,
+    losses,
+    settings
+  ]);
+
   return (
     <div className="mx-auto max-w-lg p-3 pb-24">
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -346,7 +376,7 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
       </div>
 
       {/* Period selector */}
-      <div className="mb-3 grid grid-cols-4 gap-1.5">
+      <div className="mb-2 grid grid-cols-4 gap-1.5">
         {(['today', 'week', 'month', 'custom'] as PeriodKey[]).map((key) => (
           <button
             key={key}
@@ -362,6 +392,19 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
           </button>
         ))}
       </div>
+
+      {/* Monthly accounting package trigger */}
+      <button
+        type="button"
+        onClick={() => setShowMonthlyAccounts(true)}
+        className="mb-3 flex min-h-[48px] w-full items-center justify-between rounded-xl border border-teal-200 bg-teal-50 px-3.5 text-sm font-bold text-teal-900 active:bg-teal-100"
+      >
+        <span className="flex items-center gap-2">
+          <FileText className="h-4 w-4 text-teal-700" />
+          {t('reports.monthlyAccounts')}
+        </span>
+        <ChevronRight className="h-4 w-4 text-teal-700" />
+      </button>
 
       {period === 'custom' && (
         <div className="mb-3 grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-3">
@@ -690,6 +733,104 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
                   );
                 })
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showMonthlyAccounts && monthlyAccountsData && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 sm:items-center">
+          <div className="pb-safe max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-extrabold text-slate-900">
+                {t('reports.monthlyAccounts')}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowMonthlyAccounts(false)}
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100"
+                aria-label={t('app.close')}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600">{t('reports.monthlyAccountsDesc')}</p>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                {t('reports.chooseMonth')}
+              </label>
+              <input
+                type="month"
+                value={accountsMonth}
+                onChange={(e) => setAccountsMonth(e.target.value)}
+                className="min-h-[48px] w-full rounded-xl border border-slate-300 px-3 text-base font-bold text-slate-800"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-50 p-3 text-xs">
+              <div>
+                <div className="text-slate-500">{t('reports.totalSales')}</div>
+                <div className="text-sm font-extrabold text-slate-900 tabular-nums">
+                  {formatCurrency(
+                    monthlyAccountsData.summary.netSales,
+                    lang,
+                    settings.devanagariNumerals
+                  )}
+                </div>
+              </div>
+              <div>
+                <div className="text-slate-500">{t('reports.totalPurchases')}</div>
+                <div className="text-sm font-extrabold text-slate-900 tabular-nums">
+                  {formatCurrency(
+                    monthlyAccountsData.summary.totalPurchases,
+                    lang,
+                    settings.devanagariNumerals
+                  )}
+                </div>
+              </div>
+              <div>
+                <div className="text-slate-500">{t('reports.expenses')}</div>
+                <div className="text-sm font-extrabold text-slate-900 tabular-nums">
+                  {formatCurrency(
+                    round2(
+                      monthlyAccountsData.summary.totalExpenses +
+                        monthlyAccountsData.summary.totalLosses
+                    ),
+                    lang,
+                    settings.devanagariNumerals
+                  )}
+                </div>
+              </div>
+              <div>
+                <div className="text-slate-500">{t('reports.actualProfit')}</div>
+                <div className="text-sm font-extrabold text-teal-800 tabular-nums">
+                  {formatCurrency(
+                    monthlyAccountsData.summary.actualProfit,
+                    lang,
+                    settings.devanagariNumerals
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => exportMonthlyAccountsPdf(monthlyAccountsData, settings)}
+                className="flex min-h-[52px] items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-3 text-sm font-extrabold text-white active:bg-teal-800"
+              >
+                <Download className="h-4 w-4" />
+                <span>{t('reports.exportPdf')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => exportMonthlyAccountsExcel(monthlyAccountsData, settings)}
+                className="flex min-h-[52px] items-center justify-center gap-1.5 rounded-xl border border-teal-700 bg-white px-3 text-sm font-extrabold text-teal-800 active:bg-teal-50"
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+                <span>{t('reports.exportExcel')}</span>
+              </button>
             </div>
           </div>
         </div>

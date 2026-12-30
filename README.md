@@ -26,19 +26,25 @@ Deploy this repository's `dist/` build for free on GitHub Pages (workflow includ
 
 ## Features
 
-- **Billing in under 20 seconds** — Search items or tap the mic to speak (`ne-NP`, `en-US`, or `hi-IN`). Add unregistered items directly with a price and keep selling.
-- **PAN or VAT (13%)** — Default is non-VAT (PAN only): VAT never appears on bills. Toggle VAT on in Settings to add 13% only to VAT-applicable items and print **Tax Invoice**.
+- **Billing in under 20 seconds** — Search items, scan barcodes, or tap the mic to speak (`ne-NP`, `en-US`, or `hi-IN`). Add unregistered items directly with a price and keep selling.
+- **Bill list drill-down & bill detail actions** — Tap any summary card in Reports (or bill number in Udharo history) to open matching records and full bill details with Print again, Share PDF, Return items (credit note), Cancel bill (keeps number marked Cancelled), and Delete bill.
+- **Discounts & optional customer details** — Apply per-item or whole-bill discounts (Rs or `%`) subtracted cleanly before tax and profit. Cash and QR sales include an optional *Add customer details* checkbox for buyer name, phone (saved, not printed), and buyer PAN.
+- **Shop payment QR** — Upload your eSewa/Fonepay/UPI QR once in Settings and display it full-screen during QR sales with a one-tap *Next (Make Bill)* flow.
+- **Nepal VAT or optional India GST** — Default is non-VAT (PAN only). Enable Nepal VAT with an editable rate (`13%` default), or enable optional India GST (GSTIN, 5/12/18/28/custom %, intra-state CGST+SGST or inter-state IGST).
+- **Barcodes & printable labels** — Add, scan (camera via `html5-qrcode` or USB keyboard scanner), or auto-generate internal barcodes, and export A4 barcode sticker sheets as PDF (`jsbarcode` + `jsPDF`).
+- **Bluetooth thermal printing (58mm/80mm)** — Print ESC/POS receipts over Web Bluetooth where supported, with a clear iOS Safari notice and fallback to system Print / Share PDF.
+- **Expenses & losses + actual profit** — Track regular shop expenses (with monthly recurring auto-add) and stock losses at cost price, deducting them from estimated profit to show actual profit in Reports.
+- **More reports & Monthly accounting package** — View item-wise profit and not-selling items by month. Export a complete **Monthly accounts** package (sales, purchases, daybook, cash book, P&L, customer udharo statement, and VAT/GST summary) as PDF or Excel (`.xlsx`).
 - **Numeric Phone & PAN Validation** — Phone (`7–15` digits) and PAN (`6–15` digits) fields use numeric mobile keyboards and automatically reject invalid non-digit characters across Setup, Settings, and Credit customer forms.
 - **Stock that never blocks a sale** — Selling before entering stock records a negative count labeled *Opening stock unknown*. Adding a purchase later reconciles it automatically (`-2 + 100 = 98`).
 - **Purchases with bill photos** — Attach multiple supplier bill photos via camera or gallery, stored offline in IndexedDB with a pinch-to-zoom viewer.
-- **Credit (Udharo) book** — Track pending balances per customer, record partial payments, sort by largest or oldest, and send polite reminders over WhatsApp or SMS.
+- **Credit (Udharo) book** — Track pending balances per customer, record partial payments, sort by largest or oldest, and send polite reminders over WhatsApp or SMS in your app language (Nepal `977` and India `91` ready).
 - **Bikram Sambat (BS) & English (AD) dates** — Switch anytime. Built-in zero-dependency BS 2070–2100 converter with Nepali, English, and Hindi month names.
 - **Nepali, English & Hindi UI** — Instant toggle (`ने → EN → हि`) on every screen with optional Devanagari numerals (`०१२३४५६७८९`).
 - **Optional Firebase Google Sign-In** — Sign in with Google from Settings when online (`src/lib/firebase.ts`). Your shop data remains offline-first on the device.
 - **Google Analytics / Tag Manager** — Integrated via `index.html` (`GTM-W3GVVXLJ`) and optional Firebase Analytics.
 - **Automated Maintenance Script** — `scripts/scheduled-check.mjs` checks locale key parity across `en.json`, `ne.json`, and `hi.json`, and runs automatically via GitHub Actions (`.github/workflows/scheduled-maintenance.yml`) every two days at 18:30 UTC (12:15 AM NPT, inside the 11:00 PM – 3:00 AM window) along with typecheck, lint, unit tests, and build.
-- **Reports & exports** — Today, this week, this month, or custom range; top 10 items; simple bar chart; estimated profit (for items with cost price); PDF & CSV export.
-- **100% offline & local** — All data stays on the phone in IndexedDB via Dexie.js, with one-tap JSON backup & restore.
+- **100% offline & local** — All data stays on the phone in IndexedDB via Dexie.js (v2 schema with safe migration), with one-tap JSON backup & restore compatible with both v1 and v2 backup files.
 
 ## Why This Exists
 

@@ -292,7 +292,10 @@
     "notSelling": "न बिकने वाले सामान",
     "noNotSelling": "इस महीने में सभी सामान बिके।",
     "chooseMonth": "महीना",
-    "stockLeft": "स्टॉक"
+    "stockLeft": "स्टॉक",
+    "monthlyAccounts": "मासिक हिसाब",
+    "monthlyAccountsDesc": "बिक्री, खरीद, डे-बुक, कैश बुक, लाभ-हानि, उधार और VAT/GST विवरण।",
+    "exportExcel": "Excel निकालें"
   },
   "settings": {
     "title": "सेटिंग्स",

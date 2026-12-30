@@ -292,7 +292,10 @@
     "notSelling": "Not-Selling Items",
     "noNotSelling": "All items had sales in this month.",
     "chooseMonth": "Month",
-    "stockLeft": "Stock"
+    "stockLeft": "Stock",
+    "monthlyAccounts": "Monthly accounts",
+    "monthlyAccountsDesc": "Sales, purchases, daybook, cash book, P&L, udharo & VAT/GST summary.",
+    "exportExcel": "Export Excel"
   },
   "settings": {
     "title": "Settings",
