@@ -45,11 +45,13 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
   const customers = useLiveQuery(() => db.customers.toArray(), []) ?? [];
   const expenses = useLiveQuery(() => db.expenses.toArray(), []) ?? [];
   const losses = useLiveQuery(() => db.losses.toArray(), []) ?? [];
+  const products = useLiveQuery(() => db.products.toArray(), []) ?? [];
 
   const [period, setPeriod] = useState<PeriodKey>('today');
   const todayStr = toLocalDateInputValue(new Date().toISOString());
   const [customFrom, setCustomFrom] = useState(todayStr);
   const [customTo, setCustomTo] = useState(todayStr);
+  const [notSellingMonth, setNotSellingMonth] = useState(todayStr.slice(0, 7));
   const [activeDrill, setActiveDrill] = useState<DrillKey | null>(null);
   const [viewingSale, setViewingSale] = useState<Sale | null>(null);
 
@@ -192,6 +194,50 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
       chartData
     };
   }, [sales, purchases, creditEntries, expenses, losses, startMs, endMs, settings.dateSystem, lang, settings.devanagariNumerals]);
+
+  const itemProfitList = useMemo(() => {
+    const map = new Map<string, { productId: string; name: string; qty: number; profit: number }>();
+    for (const sale of stats.activePeriodSales) {
+      const sign = getSaleSign(sale);
+      const totalLineNet = sale.items.reduce(
+        (sum, item) => sum + Math.max(0, item.qty * item.price - (item.discountAmount ?? 0)),
+        0
+      );
+      const billDisc = sale.billDiscountAmount ?? 0;
+
+      for (const item of sale.items) {
+        if (typeof item.costPrice !== 'number' || !Number.isFinite(item.costPrice)) continue;
+        const lineNet = Math.max(0, item.qty * item.price - (item.discountAmount ?? 0));
+        const billDiscShare =
+          totalLineNet > 0 && billDisc > 0 ? (lineNet / totalLineNet) * billDisc : 0;
+        const lineProfit = sign * (lineNet - billDiscShare - item.costPrice * item.qty);
+        const prev = map.get(item.productId) ?? {
+          productId: item.productId,
+          name: item.name,
+          qty: 0,
+          profit: 0
+        };
+        prev.qty = round2(prev.qty + sign * item.qty);
+        prev.profit = round2(prev.profit + lineProfit);
+        map.set(item.productId, prev);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.profit - a.profit);
+  }, [stats.activePeriodSales]);
+
+  const notSellingProducts = useMemo(() => {
+    const soldIds = new Set<string>();
+    for (const sale of sales) {
+      if (isSaleCancelled(sale) || sale.isReturn) continue;
+      if (sale.date.slice(0, 7) !== notSellingMonth) continue;
+      for (const item of sale.items) {
+        soldIds.add(item.productId);
+      }
+    }
+    return products
+      .filter((p) => !soldIds.has(p.id))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [sales, products, notSellingMonth]);
 
   const handleExportCsv = () => {
     const header = ['Bill No', 'Date', 'Status', 'Type', 'Customer', 'Payment', 'Subtotal', 'VAT', 'Total'];
@@ -400,6 +446,68 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
                   <div className="shrink-0 font-bold text-slate-800 tabular-nums">
                     {formatCurrency(p.revenue, lang, settings.devanagariNumerals)}
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Item-wise Profit list */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+          <h3 className="mb-2 text-sm font-bold text-slate-800">{t('reports.itemProfit')}</h3>
+          {itemProfitList.length === 0 ? (
+            <p className="py-4 text-center text-sm text-slate-500">{t('reports.noData')}</p>
+          ) : (
+            <div className="space-y-2">
+              {itemProfitList.map((item) => (
+                <div
+                  key={item.productId}
+                  className="flex items-center justify-between border-b border-slate-100 pb-2 last:border-0 last:pb-0"
+                >
+                  <div className="min-w-0 pr-2">
+                    <span className="font-semibold text-slate-900">{item.name}</span>
+                    <span className="ml-2 text-xs text-slate-500">
+                      ({formatNumber(item.qty, { devanagari })})
+                    </span>
+                  </div>
+                  <div
+                    className={`shrink-0 font-bold tabular-nums ${
+                      item.profit < 0 ? 'text-red-600' : 'text-emerald-700'
+                    }`}
+                  >
+                    {formatCurrency(item.profit, lang, settings.devanagariNumerals)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Not-Selling Items list */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-slate-800">{t('reports.notSelling')}</h3>
+            <input
+              type="month"
+              value={notSellingMonth}
+              onChange={(e) => setNotSellingMonth(e.target.value)}
+              aria-label={t('reports.chooseMonth')}
+              className="min-h-[36px] rounded-lg border border-slate-300 px-2 text-xs font-bold text-slate-700"
+            />
+          </div>
+          {notSellingProducts.length === 0 ? (
+            <p className="py-4 text-center text-sm text-slate-500">{t('reports.noNotSelling')}</p>
+          ) : (
+            <div className="space-y-1.5">
+              {notSellingProducts.map((p) => (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between border-b border-slate-100 pb-1.5 text-sm last:border-0 last:pb-0"
+                >
+                  <span className="truncate pr-2 font-medium text-slate-800">{p.name}</span>
+                  <span className="shrink-0 text-xs font-semibold text-slate-500">
+                    {t('reports.stockLeft')}: {formatNumber(p.stockQty, { devanagari })}
+                  </span>
                 </div>
               ))}
             </div>

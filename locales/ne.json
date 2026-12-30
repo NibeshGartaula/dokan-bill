@@ -270,7 +270,12 @@
     "exportCsv": "CSV निकाल्नुहोस्",
     "tapToView": "विवरण हेर्न कार्ड थिच्नुहोस्",
     "noRecords": "यो समयमा मिल्ने विवरण छैन।",
-    "billListTitle": "विवरणहरू"
+    "billListTitle": "विवरणहरू",
+    "itemProfit": "सामान अनुसार नाफा",
+    "notSelling": "नबिकेका सामानहरू",
+    "noNotSelling": "यो महिनामा सबै सामान बिक्री भए।",
+    "chooseMonth": "महिना",
+    "stockLeft": "स्टक"
   },
   "settings": {
     "title": "सेटिङ",

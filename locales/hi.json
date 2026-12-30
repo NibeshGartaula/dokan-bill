@@ -270,7 +270,12 @@
     "exportCsv": "CSV निकालें",
     "tapToView": "विवरण देखने के लिए कार्ड दबाएं",
     "noRecords": "इस अवधि में कोई रिकॉर्ड नहीं है।",
-    "billListTitle": "रिकॉर्ड"
+    "billListTitle": "रिकॉर्ड",
+    "itemProfit": "सामान के अनुसार लाभ",
+    "notSelling": "न बिकने वाले सामान",
+    "noNotSelling": "इस महीने में सभी सामान बिके।",
+    "chooseMonth": "महीना",
+    "stockLeft": "स्टॉक"
   },
   "settings": {
     "title": "सेटिंग्स",

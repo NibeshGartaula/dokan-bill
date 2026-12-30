@@ -270,7 +270,12 @@
     "exportCsv": "Export CSV",
     "tapToView": "Tap a card to view records",
     "noRecords": "No matching records in this period.",
-    "billListTitle": "Records"
+    "billListTitle": "Records",
+    "itemProfit": "Item-wise Profit",
+    "notSelling": "Not-Selling Items",
+    "noNotSelling": "All items had sales in this month.",
+    "chooseMonth": "Month",
+    "stockLeft": "Stock"
   },
   "settings": {
     "title": "Settings",
