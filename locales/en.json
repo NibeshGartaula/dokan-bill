@@ -94,7 +94,13 @@
     "saleSaved": "Bill saved!",
     "undoLastSale": "Undo",
     "saleUndone": "Last bill removed.",
-    "priceMustBePositive": "Enter a price (0 or more)."
+    "priceMustBePositive": "Enter a price (0 or more).",
+    "discount": "Discount",
+    "itemDiscount": "Item discount",
+    "billDiscount": "Bill discount",
+    "discountAmount": "Rs",
+    "discountPercent": "%",
+    "discountOff": "off"
   },
   "bill": {
     "titleBill": "Bill",
@@ -109,6 +115,7 @@
     "rate": "Rate",
     "amount": "Amount",
     "subtotal": "Subtotal",
+    "discount": "Discount",
     "vat13": "VAT 13%",
     "grandTotal": "Grand Total",
     "payment": "Payment",

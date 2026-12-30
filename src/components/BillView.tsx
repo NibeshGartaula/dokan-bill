@@ -257,6 +257,15 @@ export function BillView({
                     {showVat && !item.vatApplicable && (
                       <span className="ml-1 text-[10px] text-slate-500">({t('sell.vatExempt')})</span>
                     )}
+                    {item.discountAmount && item.discountAmount > 0 ? (
+                      <div className="text-[10px] text-amber-700">
+                        {t('bill.discount')}:{' '}
+                        {item.discountType === 'percent' && item.discountValue
+                          ? `${formatNumber(item.discountValue, { devanagari })}% `
+                          : ''}
+                        (-{formatCurrency(item.discountAmount, lang, settings.devanagariNumerals)})
+                      </div>
+                    ) : null}
                   </td>
                   <td className="py-1.5 px-1 text-right tabular-nums">
                     {formatNumber(item.qty, { devanagari })}
@@ -265,7 +274,10 @@ export function BillView({
                     {formatNumber(item.price, { devanagari })}
                   </td>
                   <td className="py-1.5 pl-1 text-right font-semibold tabular-nums">
-                    {formatNumber(item.qty * item.price, { devanagari })}
+                    {formatNumber(
+                      Math.max(0, item.qty * item.price - (item.discountAmount ?? 0)),
+                      { devanagari }
+                    )}
                   </td>
                 </tr>
               ))}
@@ -273,16 +285,37 @@ export function BillView({
           </table>
 
           <div className="space-y-1.5 border-b border-dashed border-slate-400 py-3 text-sm">
-            {showVat && (
+            {(showVat || (sale.discountTotal && sale.discountTotal > 0)) && (
               <>
                 <div className="flex justify-between">
                   <span className="text-slate-700">{t('bill.subtotal')}</span>
-                  <span className="tabular-nums">{formatCurrency(sale.subtotal, lang, settings.devanagariNumerals)}</span>
+                  <span className="tabular-nums">
+                    {formatCurrency(
+                      sale.grossSubtotal ?? sale.subtotal,
+                      lang,
+                      settings.devanagariNumerals
+                    )}
+                  </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-700">{t('bill.vat13')}</span>
-                  <span className="tabular-nums">{formatCurrency(sale.vatTotal, lang, settings.devanagariNumerals)}</span>
-                </div>
+                {sale.discountTotal && sale.discountTotal > 0 ? (
+                  <div className="flex justify-between text-amber-800">
+                    <span>
+                      {t('bill.discount')}
+                      {sale.billDiscountType === 'percent' && sale.billDiscountValue
+                        ? ` (${formatNumber(sale.billDiscountValue, { devanagari })}%)`
+                        : ''}
+                    </span>
+                    <span className="tabular-nums">
+                      -{formatCurrency(sale.discountTotal, lang, settings.devanagariNumerals)}
+                    </span>
+                  </div>
+                ) : null}
+                {showVat && (
+                  <div className="flex justify-between">
+                    <span className="text-slate-700">{t('bill.vat13')}</span>
+                    <span className="tabular-nums">{formatCurrency(sale.vatTotal, lang, settings.devanagariNumerals)}</span>
+                  </div>
+                )}
               </>
             )}
             <div className={`flex justify-between text-lg font-extrabold ${cancelled ? 'line-through text-slate-400' : ''}`}>

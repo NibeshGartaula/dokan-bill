@@ -141,4 +141,64 @@ describe('calculateEstimatedProfit', () => {
     expect(calculateEstimatedProfit([baseSale, cancelledSale, returnSale])).toBe(15);
     expect(getRemainingReturnableQty(baseSale, [baseSale, cancelledSale, returnSale], 'p1', 'Noodles')).toBe(3);
   });
+
+  it('subtracts per-item and whole-bill discounts from estimated profit', () => {
+    const bill = calculateBill(
+      [
+        {
+          productId: 'p1',
+          name: 'Jacket',
+          qty: 1,
+          price: 1000,
+          costPrice: 700,
+          vatApplicable: false,
+          discountType: 'percent',
+          discountValue: 10 // 100 off -> 900
+        }
+      ],
+      false,
+      { type: 'amount', value: 50 } // 50 off -> 850
+    );
+    expect(bill.grossSubtotal).toBe(1000);
+    expect(bill.itemDiscountTotal).toBe(100);
+    expect(bill.billDiscountAmount).toBe(50);
+    expect(bill.discountTotal).toBe(150);
+    expect(bill.subtotal).toBe(850);
+    expect(bill.total).toBe(850);
+
+    const sale: Sale = {
+      id: 'd1',
+      billNumber: 1,
+      date: '2026-01-01T00:00:00.000Z',
+      items: bill.items,
+      grossSubtotal: bill.grossSubtotal,
+      discountTotal: bill.discountTotal,
+      billDiscountAmount: bill.billDiscountAmount,
+      subtotal: bill.subtotal,
+      vatTotal: bill.vatTotal,
+      total: bill.total,
+      paymentMethod: 'cash',
+      vatApplied: false
+    };
+    // 850 revenue - 700 cost = 150 profit
+    expect(calculateEstimatedProfit([sale])).toBe(150);
+  });
+});
+
+describe('discount + VAT calculations', () => {
+  it('applies VAT after per-item and proportional bill discounts', () => {
+    const result = calculateBill(
+      [
+        { productId: '1', name: 'Taxable', qty: 1, price: 200, vatApplicable: true, discountType: 'amount', discountValue: 50 }, // net 150
+        { productId: '2', name: 'Exempt', qty: 1, price: 150, vatApplicable: false } // net 150
+      ],
+      true,
+      { type: 'percent', value: 10 } // 30 off total 300 -> 270; taxable share = 135; VAT = 135*0.13 = 17.55
+    );
+    expect(result.grossSubtotal).toBe(350);
+    expect(result.discountTotal).toBe(80);
+    expect(result.subtotal).toBe(270);
+    expect(result.vatTotal).toBe(17.55);
+    expect(result.total).toBe(287.55);
+  });
 });

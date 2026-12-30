@@ -21,7 +21,7 @@ import { formatCurrency, formatNumber } from '../lib/format';
 import { isValidPhone, sanitizeDigits } from '../lib/validation';
 import { useVoiceInput } from '../hooks/useVoiceInput';
 import { BillView } from '../components/BillView';
-import type { Customer, Product, Sale, Settings } from '../types';
+import type { Customer, DiscountType, Product, Sale, Settings } from '../types';
 
 interface CartItem {
   productId: string;
@@ -30,6 +30,8 @@ interface CartItem {
   price: number;
   vatApplicable: boolean;
   costPrice?: number;
+  discountType?: DiscountType;
+  discountValue?: number;
 }
 
 interface SellScreenProps {
@@ -55,6 +57,9 @@ export function SellScreen({ settings }: SellScreenProps) {
   const [savedSale, setSavedSale] = useState<Sale | null>(null);
   const [lastSaleId, setLastSaleId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [billDiscountType, setBillDiscountType] = useState<DiscountType>('amount');
+  const [billDiscountValue, setBillDiscountValue] = useState('');
+  const [showBillDiscount, setShowBillDiscount] = useState(false);
 
   const lang = settings.language;
   const devanagari = lang === 'ne' && settings.devanagariNumerals;
@@ -78,9 +83,17 @@ export function SellScreen({ settings }: SellScreenProps) {
     return products.some((p) => p.name.trim().toLowerCase() === q);
   }, [products, query]);
 
+  const parsedBillDiscountVal = Number(billDiscountValue);
   const bill = useMemo(
-    () => calculateBill(cart, settings.vatRegistered),
-    [cart, settings.vatRegistered]
+    () =>
+      calculateBill(
+        cart,
+        settings.vatRegistered,
+        parsedBillDiscountVal > 0 && Number.isFinite(parsedBillDiscountVal)
+          ? { type: billDiscountType, value: parsedBillDiscountVal }
+          : undefined
+      ),
+    [cart, settings.vatRegistered, billDiscountType, parsedBillDiscountVal]
   );
 
   const addProductToCart = (product: Product) => {
@@ -147,6 +160,26 @@ export function SellScreen({ settings }: SellScreenProps) {
     );
   };
 
+  const updateCartDiscount = (
+    productId: string,
+    discountType: DiscountType,
+    discountValStr: string
+  ) => {
+    const val = discountValStr === '' ? 0 : Number(discountValStr);
+    if (Number.isNaN(val) || val < 0) return;
+    setCart((prev) =>
+      prev.map((i) =>
+        i.productId === productId
+          ? {
+              ...i,
+              discountType,
+              discountValue: val > 0 ? val : undefined
+            }
+          : i
+      )
+    );
+  };
+
   const removeCartItem = (productId: string) => {
     setCart((prev) => prev.filter((i) => i.productId !== productId));
   };
@@ -158,6 +191,11 @@ export function SellScreen({ settings }: SellScreenProps) {
     const sale = await recordSale({
       date: new Date().toISOString(),
       items: bill.items,
+      grossSubtotal: bill.discountTotal > 0 ? bill.grossSubtotal : undefined,
+      discountTotal: bill.discountTotal > 0 ? bill.discountTotal : undefined,
+      billDiscountType: bill.billDiscountAmount > 0 ? billDiscountType : undefined,
+      billDiscountValue: bill.billDiscountAmount > 0 ? parsedBillDiscountVal : undefined,
+      billDiscountAmount: bill.billDiscountAmount > 0 ? bill.billDiscountAmount : undefined,
       subtotal: bill.subtotal,
       vatTotal: bill.vatTotal,
       total: bill.total,
@@ -178,6 +216,8 @@ export function SellScreen({ settings }: SellScreenProps) {
     setNewCustomerPhone('');
     setSaleNote('');
     setCreditError('');
+    setBillDiscountValue('');
+    setShowBillDiscount(false);
     setToast(t('sell.saleSaved'));
   };
 
@@ -451,12 +491,121 @@ export function SellScreen({ settings }: SellScreenProps) {
 
                     {/* Line Total */}
                     <div className="min-w-[84px] text-right text-base font-extrabold text-teal-800 tabular-nums">
-                      {formatCurrency(lineTotal, lang, settings.devanagariNumerals)}
+                      {formatCurrency(
+                        Math.max(
+                          0,
+                          lineTotal -
+                            (bill.items.find((bi) => bi.productId === item.productId)?.discountAmount ?? 0)
+                        ),
+                        lang,
+                        settings.devanagariNumerals
+                      )}
                     </div>
+                  </div>
+
+                  {/* Per-item discount */}
+                  <div className="mt-2 flex items-center justify-end gap-1.5 border-t border-slate-100 pt-2">
+                    <span className="text-xs font-medium text-slate-500">{t('sell.itemDiscount')}:</span>
+                    <div className="flex overflow-hidden rounded-lg border border-slate-300">
+                      <button
+                        type="button"
+                        onClick={() => updateCartDiscount(item.productId, 'amount', String(item.discountValue ?? ''))}
+                        className={`min-h-[36px] px-2 text-xs font-bold ${
+                          (item.discountType ?? 'amount') === 'amount'
+                            ? 'bg-teal-700 text-white'
+                            : 'bg-white text-slate-600'
+                        }`}
+                      >
+                        {t('sell.discountAmount')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateCartDiscount(item.productId, 'percent', String(item.discountValue ?? ''))}
+                        className={`min-h-[36px] px-2 text-xs font-bold ${
+                          item.discountType === 'percent'
+                            ? 'bg-teal-700 text-white'
+                            : 'bg-white text-slate-600'
+                        }`}
+                      >
+                        {t('sell.discountPercent')}
+                      </button>
+                    </div>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      max={item.discountType === 'percent' ? 100 : lineTotal}
+                      value={item.discountValue ?? ''}
+                      onChange={(e) =>
+                        updateCartDiscount(item.productId, item.discountType ?? 'amount', e.target.value)
+                      }
+                      placeholder="0"
+                      aria-label={t('sell.itemDiscount')}
+                      className="min-h-[36px] w-20 rounded-lg border border-slate-300 px-2 text-right text-sm font-semibold tabular-nums"
+                    />
                   </div>
                 </div>
               );
             })}
+
+            {/* Whole-bill discount */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowBillDiscount((prev) => !prev)}
+                  className="text-sm font-bold text-teal-700"
+                >
+                  {showBillDiscount || bill.billDiscountAmount > 0
+                    ? t('sell.billDiscount')
+                    : `+ ${t('sell.billDiscount')}`}
+                </button>
+                {bill.billDiscountAmount > 0 && (
+                  <span className="text-sm font-bold text-amber-700 tabular-nums">
+                    -{formatCurrency(bill.billDiscountAmount, lang, settings.devanagariNumerals)}
+                  </span>
+                )}
+              </div>
+              {(showBillDiscount || bill.billDiscountAmount > 0) && (
+                <div className="mt-2 flex items-center gap-2">
+                  <div className="flex overflow-hidden rounded-xl border border-slate-300">
+                    <button
+                      type="button"
+                      onClick={() => setBillDiscountType('amount')}
+                      className={`min-h-[44px] px-3 text-xs font-bold ${
+                        billDiscountType === 'amount'
+                          ? 'bg-teal-700 text-white'
+                          : 'bg-white text-slate-600'
+                      }`}
+                    >
+                      {t('sell.discountAmount')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBillDiscountType('percent')}
+                      className={`min-h-[44px] px-3 text-xs font-bold ${
+                        billDiscountType === 'percent'
+                          ? 'bg-teal-700 text-white'
+                          : 'bg-white text-slate-600'
+                      }`}
+                    >
+                      {t('sell.discountPercent')}
+                    </button>
+                  </div>
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    max={billDiscountType === 'percent' ? 100 : undefined}
+                    value={billDiscountValue}
+                    onChange={(e) => setBillDiscountValue(e.target.value)}
+                    placeholder="0"
+                    aria-label={t('sell.billDiscount')}
+                    className="min-h-[44px] flex-1 rounded-xl border border-slate-300 px-3 text-right text-base font-bold tabular-nums"
+                  />
+                </div>
+              )}
+            </div>
           </>
         )}
       </div>
@@ -465,14 +614,21 @@ export function SellScreen({ settings }: SellScreenProps) {
       {cart.length > 0 && (
         <div className="fixed bottom-[62px] left-0 right-0 z-20 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
           <div className="mx-auto max-w-lg">
-            {settings.vatRegistered && (
-              <div className="mb-1.5 flex justify-between text-xs font-medium text-slate-600">
+            {(settings.vatRegistered || bill.discountTotal > 0) && (
+              <div className="mb-1.5 flex flex-wrap justify-between gap-2 text-xs font-medium text-slate-600">
                 <span>
                   {t('sell.subtotal')}: {formatCurrency(bill.subtotal, lang, settings.devanagariNumerals)}
                 </span>
-                <span>
-                  {t('sell.vat13')}: {formatCurrency(bill.vatTotal, lang, settings.devanagariNumerals)}
-                </span>
+                {bill.discountTotal > 0 && (
+                  <span className="font-semibold text-amber-700">
+                    {t('sell.discount')}: -{formatCurrency(bill.discountTotal, lang, settings.devanagariNumerals)}
+                  </span>
+                )}
+                {settings.vatRegistered && (
+                  <span>
+                    {t('sell.vat13')}: {formatCurrency(bill.vatTotal, lang, settings.devanagariNumerals)}
+                  </span>
+                )}
               </div>
             )}
             <div className="flex items-center justify-between gap-3">

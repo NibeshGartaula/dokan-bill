@@ -21,6 +21,8 @@ export interface Customer {
   phone?: string;
 }
 
+export type DiscountType = 'amount' | 'percent';
+
 export interface SaleItem {
   productId: string;
   name: string;
@@ -29,6 +31,9 @@ export interface SaleItem {
   vatApplicable: boolean;
   vatAmount: number;
   costPrice?: number; // Snapshot for profit reporting
+  discountType?: DiscountType;
+  discountValue?: number;
+  discountAmount?: number; // Resolved currency discount on this line
 }
 
 export type SaleStatus = 'active' | 'cancelled';
@@ -52,6 +57,11 @@ export interface Sale {
   returnOfSaleId?: string;
   returnOfBillNumber?: number;
   refundMethod?: 'cash' | 'credit';
+  grossSubtotal?: number; // Before item & bill discounts
+  discountTotal?: number; // Sum of item discounts + bill discount
+  billDiscountType?: DiscountType;
+  billDiscountValue?: number;
+  billDiscountAmount?: number;
 }
 
 export interface PurchaseItem {

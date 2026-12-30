@@ -1,4 +1,4 @@
-import type { CreditEntry, Sale, SaleItem } from '../types';
+import type { CreditEntry, DiscountType, Sale, SaleItem } from '../types';
 import { round2 } from './format';
 
 export const VAT_RATE = 0.13;
@@ -10,50 +10,108 @@ export interface CartLineInput {
   price: number;
   vatApplicable: boolean;
   costPrice?: number;
+  discountType?: DiscountType;
+  discountValue?: number;
+}
+
+export interface BillDiscountInput {
+  type: DiscountType;
+  value: number;
 }
 
 export interface CalculatedBill {
   items: SaleItem[];
-  subtotal: number;
+  grossSubtotal: number;
+  itemDiscountTotal: number;
+  billDiscountAmount: number;
+  discountTotal: number;
+  subtotal: number; // Net subtotal after all discounts (before VAT)
   vatTotal: number;
   total: number;
 }
 
+function resolveDiscount(baseAmount: number, type?: DiscountType, value?: number): number {
+  if (!type || !value || !Number.isFinite(value) || value <= 0 || baseAmount <= 0) {
+    return 0;
+  }
+  if (type === 'percent') {
+    const pct = Math.min(100, Math.max(0, value));
+    return round2((baseAmount * pct) / 100);
+  }
+  return round2(Math.min(baseAmount, Math.max(0, value)));
+}
+
 /**
- * Calculate line items, subtotal, 13% VAT (only when shop is VAT-registered
- * and product is marked vatApplicable), and grand total.
+ * Calculate line items, per-item & whole-bill discounts, subtotal,
+ * VAT (only when shop is VAT-registered and product is vatApplicable), and grand total.
  */
 export function calculateBill(
   lines: CartLineInput[],
-  vatRegistered: boolean
+  vatRegistered: boolean,
+  billDiscount?: BillDiscountInput,
+  vatRate: number = VAT_RATE
 ): CalculatedBill {
-  let subtotal = 0;
+  const validLines = lines.filter((line) => line.qty > 0);
+  let grossSubtotal = 0;
+  let itemDiscountTotal = 0;
+  let afterItemDiscountTotal = 0;
+
+  const prepared = validLines.map((line) => {
+    const price = Math.max(0, line.price);
+    const lineGross = round2(line.qty * price);
+    const discountAmount = resolveDiscount(lineGross, line.discountType, line.discountValue);
+    const lineNet = round2(Math.max(0, lineGross - discountAmount));
+
+    grossSubtotal = round2(grossSubtotal + lineGross);
+    itemDiscountTotal = round2(itemDiscountTotal + discountAmount);
+    afterItemDiscountTotal = round2(afterItemDiscountTotal + lineNet);
+
+    return { line, price, discountAmount, lineNet };
+  });
+
+  const billDiscountAmount = resolveDiscount(
+    afterItemDiscountTotal,
+    billDiscount?.type,
+    billDiscount?.value
+  );
+  const netSubtotal = round2(Math.max(0, afterItemDiscountTotal - billDiscountAmount));
+  const discountFactor =
+    afterItemDiscountTotal > 0 ? netSubtotal / afterItemDiscountTotal : 1;
+
   let vatTotal = 0;
+  const items: SaleItem[] = prepared.map(({ line, price, discountAmount, lineNet }) => {
+    const taxableBase = round2(lineNet * discountFactor);
+    const vatAmount =
+      vatRegistered && line.vatApplicable ? round2(taxableBase * vatRate) : 0;
+    vatTotal = round2(vatTotal + vatAmount);
 
-  const items: SaleItem[] = lines
-    .filter((line) => line.qty > 0)
-    .map((line) => {
-      const lineSubtotal = round2(line.qty * Math.max(0, line.price));
-      const vatAmount = vatRegistered && line.vatApplicable ? round2(lineSubtotal * VAT_RATE) : 0;
-      subtotal = round2(subtotal + lineSubtotal);
-      vatTotal = round2(vatTotal + vatAmount);
-
-      return {
-        productId: line.productId,
-        name: line.name,
-        qty: line.qty,
-        price: Math.max(0, line.price),
-        vatApplicable: line.vatApplicable,
-        vatAmount,
-        costPrice: line.costPrice
-      };
-    });
+    return {
+      productId: line.productId,
+      name: line.name,
+      qty: line.qty,
+      price,
+      vatApplicable: line.vatApplicable,
+      vatAmount,
+      costPrice: line.costPrice,
+      ...(discountAmount > 0
+        ? {
+            discountType: line.discountType,
+            discountValue: line.discountValue,
+            discountAmount
+          }
+        : {})
+    };
+  });
 
   return {
     items,
-    subtotal,
+    grossSubtotal,
+    itemDiscountTotal,
+    billDiscountAmount,
+    discountTotal: round2(itemDiscountTotal + billDiscountAmount),
+    subtotal: netSubtotal,
     vatTotal,
-    total: round2(subtotal + vatTotal)
+    total: round2(netSubtotal + vatTotal)
   };
 }
 
@@ -143,6 +201,7 @@ export function getRemainingReturnableQty(
 /**
  * Estimated profit for a list of sales.
  * Strictly counts only items that have a defined costPrice (including 0).
+ * Subtracts per-item and proportional whole-bill discounts.
  * Skips cancelled sales and subtracts return/credit note sales.
  */
 export function calculateEstimatedProfit(sales: Sale[]): number {
@@ -150,9 +209,20 @@ export function calculateEstimatedProfit(sales: Sale[]): number {
   for (const sale of sales) {
     if (isSaleCancelled(sale)) continue;
     const sign = getSaleSign(sale);
+    const totalLineNet = sale.items.reduce(
+      (sum, item) => sum + Math.max(0, item.qty * item.price - (item.discountAmount ?? 0)),
+      0
+    );
+    const billDisc = sale.billDiscountAmount ?? 0;
+
     for (const item of sale.items) {
       if (typeof item.costPrice === 'number' && Number.isFinite(item.costPrice)) {
-        profit = round2(profit + sign * (item.price - item.costPrice) * item.qty);
+        const lineNet = Math.max(0, item.qty * item.price - (item.discountAmount ?? 0));
+        const billDiscShare =
+          totalLineNet > 0 && billDisc > 0 ? (lineNet / totalLineNet) * billDisc : 0;
+        const effectiveRevenue = lineNet - billDiscShare;
+        const lineCost = item.costPrice * item.qty;
+        profit = round2(profit + sign * (effectiveRevenue - lineCost));
       }
     }
   }

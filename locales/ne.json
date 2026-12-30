@@ -94,7 +94,13 @@
     "saleSaved": "बिल सेभ भयो!",
     "undoLastSale": "फिर्ता",
     "saleUndone": "अघिल्लो बिल हटाइयो।",
-    "priceMustBePositive": "सही भाउ हाल्नुहोस्।"
+    "priceMustBePositive": "सही भाउ हाल्नुहोस्।",
+    "discount": "छुट",
+    "itemDiscount": "सामान छुट",
+    "billDiscount": "बिल छुट",
+    "discountAmount": "रु",
+    "discountPercent": "%",
+    "discountOff": "छुट"
   },
   "bill": {
     "titleBill": "बिल",
@@ -109,6 +115,7 @@
     "rate": "दर",
     "amount": "रकम",
     "subtotal": "उप-जम्मा",
+    "discount": "छुट",
     "vat13": "VAT १३%",
     "grandTotal": "कुल जम्मा",
     "payment": "भुक्तानी",

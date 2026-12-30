@@ -94,7 +94,13 @@
     "saleSaved": "बिल सेव हो गया!",
     "undoLastSale": "वापस लें",
     "saleUndone": "पिछला बिल हटा दिया गया।",
-    "priceMustBePositive": "सही कीमत डालें (0 या उससे अधिक)।"
+    "priceMustBePositive": "सही कीमत डालें (0 या उससे अधिक)।",
+    "discount": "छूट",
+    "itemDiscount": "सामान छूट",
+    "billDiscount": "बिल छूट",
+    "discountAmount": "रु",
+    "discountPercent": "%",
+    "discountOff": "छूट"
   },
   "bill": {
     "titleBill": "बिल",
@@ -109,6 +115,7 @@
     "rate": "दर",
     "amount": "रकम",
     "subtotal": "उप-कुल",
+    "discount": "छूट",
     "vat13": "VAT 13%",
     "grandTotal": "कुल राशि",
     "payment": "भुगतान",
