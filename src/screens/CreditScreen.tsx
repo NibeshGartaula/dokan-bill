@@ -95,17 +95,29 @@ export function CreditScreen({ settings }: CreditScreenProps) {
     setPayError('');
   };
 
-  const buildRemindMessage = (customer: Customer, amount: number) =>
-    t('credit.remindMessage', {
+  const buildRemindMessage = (customer: Customer, amount: number) => {
+    const useDevanagari = settings.language === 'ne' && settings.devanagariNumerals;
+    return t('credit.remindMessage', {
+      lng: settings.language,
       name: customer.name,
       shop: settings.shopName,
-      amount: Math.round(amount)
+      amount: formatNumber(Math.round(amount), { devanagari: useDevanagari })
     });
+  };
 
   const openWhatsApp = (customer: Customer, amount: number) => {
     const text = encodeURIComponent(buildRemindMessage(customer, amount));
     const cleaned = (customer.phone ?? '').replace(/\D/g, '');
-    const phone = cleaned ? (cleaned.startsWith('977') ? cleaned : `977${cleaned}`) : '';
+    let phone = '';
+    if (cleaned) {
+      if (cleaned.length > 10 || cleaned.startsWith('977') || cleaned.startsWith('91')) {
+        phone = cleaned;
+      } else if (cleaned.startsWith('98') || cleaned.startsWith('97')) {
+        phone = `977${cleaned}`;
+      } else {
+        phone = cleaned;
+      }
+    }
     const url = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
